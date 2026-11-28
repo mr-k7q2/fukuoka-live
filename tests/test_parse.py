@@ -33,11 +33,38 @@ def test_match_venue():
 def test_key():
     assert key("SHE'S") == key("SHE’S")
 
-def test_genres():
+def C(title, artist=None, **kw):
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scraper"))
-    from build import genres
-    assert "クラシック" in genres({"title": "九州交響楽団 第444回定期演奏会", "artist": None})
-    assert "アイドル" in genres({"title": "HKT48 15th Anniversary Live", "artist": None})
-    assert "対バン" in genres({"title": "Mix Box", "artist": "A / B / C"})
-    assert "ツアー" in genres({"title": "SHE'S 15th Anniversary Tour", "artist": "SHE'S"})
-    assert genres({"title": "LiSA", "artist": "LiSA"}) == []
+    from classify import classify
+    return classify({"title": title, "artist": artist, **kw})
+
+
+def test_genres():
+    assert "クラシック" in C("九州交響楽団 第444回定期演奏会")["genres"]
+    assert "アイドル" in C("HKT48 15th Anniversary Live")["genres"]
+    assert "対バン" in C("Mix Box", "A / B / C")["tags"]
+    assert "ツアー" in C("SHE'S 15th Anniversary Tour", "SHE'S")["tags"]
+    assert C("LiSA", "LiSA")["genres"] == []  # 分からないものには付けない
+    assert "ポップス" in C("The CABADY 2026", src_genre="POPS")["genres"]
+    assert "クラブ・ダンス" in C("noel", src_genre="deep house / house")["genres"]
+    assert "実験・音響" in C("night", _text="即興演奏とノイズ、ドローンの夜")["genres"]
+    assert "ロック" not in C("北筑後ブロック大会")["genres"]
+    assert C("ライブハウス秘密 10周年")["genres"] == []  # 「ライブハウス」はハウス音楽ではない
+    assert "レゲエ・ワールド" not in C("WORLD TOUR 2027")["genres"]
+    assert C("DEZERT LIVE HOUSE TOUR 2026", "DEZERT")["genres"] == []
+    assert C("Sundae May Club ツアー", "Sundae May Club")["genres"] == []
+    assert "ブルース・ソウル" not in C("生誕祭", _text="ファンクラブ先行あり")["genres"]
+    assert C("神楽SCOPE BAND SET ONE MAN TOUR")["cat"] == "音楽"
+
+
+def test_other():
+    assert C("第47回 新春爆笑寄席", genre="古典・伝統")["other_type"] == "落語・演芸"
+    assert C("ミュージカル『ミス・サイゴン』", genre="演劇")["other_type"] == "ミュージカル"
+    assert C("キングオブコント2026 LIVE", genre="演劇")["other_type"] == "お笑い"
+    assert C("PARCO PRODUCE 2026『ずらかるやつら』", genre="演劇")["other_type"] == "演劇"
+    assert C("〜be happy Halloween〜", src_genre="BELLY DANCE")["other_type"] == "ダンス・バレエ"
+    assert C("立川志の輔 独演会")["cat"] == "それ以外"
+    assert C("福岡歴史観光市民大学「能楽と福岡城」", genre="講座・セミナー")["other_type"] == "講演・トーク"
+    assert C("コントラバス・リサイタル")["cat"] == "音楽"
+    assert C("バレエ音楽コンサート")["cat"] == "音楽"
+    assert C("九州交響楽団", genre="音楽")["cat"] == "音楽"

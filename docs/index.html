@@ -56,10 +56,20 @@ a { color: inherit; }
 .stamp { font-weight: 700; font-size: .82rem; background: var(--card); border: var(--line); border-radius: 999px; padding: 4px 12px; box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
 .stamp b { color: var(--pink); font-weight: 900; }
 
+/* ---- 音楽／それ以外 のタブ ---- */
+.tabs { margin-top: 18px; display: flex; gap: 10px; }
+.tab { font: inherit; font-weight: 900; font-size: 1.05rem; color: var(--ink); background: var(--card); border: var(--line); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); padding: 8px 18px; cursor: pointer; display: inline-flex; align-items: baseline; gap: 8px; }
+.tab .n { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--pink); color: #fff; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.tab[aria-selected="true"] .n { color: #fff; }
+.tab:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+[hidden] { display: none !important; }
+.hint { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
+
 /* ---- 絞り込み ---- */
-.filters { margin-top: 18px; background: var(--card); border: var(--line); border-radius: 18px; box-shadow: var(--pop); padding: 14px; display: grid; gap: 10px; }
+.filters { margin-top: 14px; background: var(--card); border: var(--line); border-radius: 18px; box-shadow: var(--pop); padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .frow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.fname { font-weight: 900; font-size: .8rem; min-width: 2.8em; }
+.fname { font-weight: 900; font-size: .8rem; min-width: 2.8em; white-space: nowrap; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .chip { font: inherit; font-weight: 700; font-size: .84rem; color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--yellow); }
@@ -101,13 +111,27 @@ input::placeholder { color: var(--muted); font-weight: 400; }
 .tag.k-ホール { background: var(--grape); color: #fff; }
 .tag.k-アリーナ・ドーム { background: var(--ink); color: var(--yellow); }
 .tag.k-劇場 { background: var(--tue); }
-.tag.g-ツアー { background: var(--yellow); }
-.tag.g-対バン { background: var(--thu); }
-.tag.g-クラシック { background: #c9b6ff; }
-.tag.g-ジャズ { background: #ffcf8a; }
-.tag.g-アイドル { background: #ffb3d4; }
-.tag.g-ミュージカル { background: #9fe7ff; }
-.tag.g-クリスマス { background: #b9f0c7; }
+.tag.f-ツアー { background: var(--yellow); }
+.tag.f-対バン { background: var(--thu); }
+.tag.f-クリスマス { background: #b9f0c7; }
+/* ジャンルは色の帯：激しいほど濃く、静かなほど淡く */
+.tag.g { background: var(--gc, var(--card)); }
+.tag.g-ロック { --gc: #ff8a65; }
+.tag.g-メタル・ハードコア { --gc: var(--ink); color: #fff; }
+.tag.g-ポップス { --gc: #ffd84d; }
+.tag.g-ジャズ { --gc: #ffcf8a; }
+.tag.g-ブルース・ソウル { --gc: #e7a1ff; }
+.tag.g-クラブ・ダンス { --gc: #5ef0d0; }
+.tag.g-ヒップホップ { --gc: #ffa24d; }
+.tag.g-レゲエ・ワールド { --gc: #9ce36b; }
+.tag.g-クラシック { --gc: #c9b6ff; }
+.tag.g-和楽器・邦楽 { --gc: #f2c6a0; }
+.tag.g-歌謡・演歌 { --gc: #ffc2c2; }
+.tag.g-アコースティック { --gc: #d9f2a6; }
+.tag.g-アイドル { --gc: #ffb3d4; }
+.tag.g-アニソン・声優 { --gc: #9fe7ff; }
+.tag.g-実験・音響 { --gc: repeating-linear-gradient(135deg, #fff 0 4px, #c8c3dc 4px 6px); }
+.tag.o { background: var(--paper); }
 .tag.area { border-style: dashed; font-weight: 700; }
 .status { font-size: .72rem; font-weight: 900; border-radius: 6px; padding: 1px 8px; border: 2px solid var(--ink); }
 .status.sold { background: var(--ink); color: var(--yellow); }
@@ -163,9 +187,15 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
 </header>
 
 <div class="wrap">
+  <div class="tabs" role="tablist" aria-label="表示する催し">
+    <button class="tab" role="tab" type="button" id="tab-music" data-cat="音楽" aria-controls="list">音楽<span class="n" id="n-music"></span></button>
+    <button class="tab" role="tab" type="button" id="tab-other" data-cat="それ以外" aria-controls="list">それ以外<span class="n" id="n-other"></span></button>
+  </div>
   <section class="filters" aria-label="絞り込み">
+    <div class="frow" id="genreRow"><span class="fname">ジャンル</span><div class="chips" id="genres"></div></div>
+    <div class="frow" id="otypeRow" hidden><span class="fname">催し</span><div class="chips" id="otypes"></div></div>
     <div class="frow"><span class="fname">地域</span><div class="chips" id="areas"></div></div>
-    <div class="frow"><span class="fname">種類</span><div class="chips" id="kinds"></div></div>
+    <div class="frow"><span class="fname">会場</span><div class="chips" id="kinds"></div></div>
     <div class="frow">
       <select id="venue" aria-label="会場"><option value="">すべての会場</option></select>
       <select id="month" aria-label="月"><option value="">すべての月</option></select>
@@ -176,6 +206,7 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
   </section>
 
   <p class="count" id="count"></p>
+  <p class="hint" id="hint" hidden></p>
   <main id="list"></main>
   <button class="more" id="more" type="button" hidden>もっと見る</button>
 
@@ -183,6 +214,7 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
     <summary>情報の取得元と更新状況</summary>
     <div class="srcs"><table id="srcTable"></table></div>
     <p class="note">各会場・プロモーターの公式サイトに公開されている公演情報を、毎朝自動で集めています。内容は変わることがあるので、行く前に必ず公式ページで確かめてください。同じ公演が複数のサイトに載っているときは1件にまとめ、会場公式の内容を優先しています。</p>
+    <p class="note">ジャンルは、公演名・出演者・会場サイトのジャンル表示・説明文から分かるものだけに付けています。分からない公演には付けていないので、ジャンルで絞ると載らない公演があります。「それ以外」には、会場やプロモーターの一覧に混ざっている演劇・ミュージカル・落語・お笑い・講演などを分けて載せています。</p>
   </details>
   <footer>福岡ライブ情報｜毎朝5時ごろ更新</footer>
 </div>
@@ -202,26 +234,31 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
     "2027-11-23": "勤労感謝の日",
   };
   const KINDS = ["ライブハウス", "ホール", "アリーナ・ドーム", "劇場"];
+  const GENRES = ["ロック", "メタル・ハードコア", "ポップス", "アコースティック", "ジャズ", "ブルース・ソウル", "クラブ・ダンス", "ヒップホップ", "レゲエ・ワールド", "クラシック", "和楽器・邦楽", "歌謡・演歌", "アイドル", "アニソン・声優", "実験・音響"];
+  const OTYPES = ["ミュージカル", "演劇", "落語・演芸", "お笑い", "伝統芸能", "ダンス・バレエ", "講演・トーク", "その他"];
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem("fl:" + k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("fl:" + k, JSON.stringify(v)); } catch (e) { /* 保存できなくても動く */ } },
   };
-  const st = Object.assign({ area: "", kind: "", venue: "", q: "", month: "" }, store.get("filters") || {});
+  const st = Object.assign({ cat: "音楽", genre: "", otype: "", area: "", kind: "", venue: "", q: "", month: "" }, store.get("filters") || {});
+  if (st.cat !== "それ以外") st.cat = "音楽";
   let data = null, venues = {}, shown = PAGE, firstPaint = true;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => /^https?:\/\//.test(u || "") ? u : null;
   const save = () => store.set("filters", st);
 
-  function chipRow(el, values, key) {
+  function chipRow(el, values, key, counts) {
+    const x = el.scrollLeft;  // 選び直しても横スクロールの位置を保つ
     el.innerHTML = "";
-    [["", "すべて"], ...values.map((v) => [v, v])].forEach(([v, label]) => {
+    [["", "すべて"], ...values.map((v) => [v, counts ? `${v} ${counts[v]}` : v])].forEach(([v, label]) => {
       const b = document.createElement("button");
       b.className = "chip"; b.type = "button"; b.textContent = label;
       b.setAttribute("aria-pressed", String(st[key] === v));
-      b.addEventListener("click", () => { st[key] = v; st.venue = ""; update(); });
+      b.addEventListener("click", () => { st[key] = v; if (key === "area" || key === "kind") st.venue = ""; update(); });
       el.appendChild(b);
     });
+    el.scrollLeft = x;
   }
 
   function venueOptions() {
@@ -229,11 +266,11 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
     sel.innerHTML = '<option value="">すべての会場</option>';
     for (const area of data.areas) {
       if (st.area && st.area !== area) continue;
-      const vs = data.venues.filter((v) => v.area === area && v.count > 0 && (!st.kind || v.kind === st.kind));
+      const vs = data.venues.filter((v) => v.area === area && v.n > 0 && (!st.kind || v.kind === st.kind));
       if (!vs.length) continue;
       const g = document.createElement("optgroup"); g.label = area;
-      vs.sort((a, b) => b.count - a.count).forEach((v) => {
-        const o = document.createElement("option"); o.value = v.id; o.textContent = `${v.name}（${v.count}）`;
+      vs.sort((a, b) => b.n - a.n).forEach((v) => {
+        const o = document.createElement("option"); o.value = v.id; o.textContent = `${v.name}（${v.n}）`;
         g.appendChild(o);
       });
       sel.appendChild(g);
@@ -245,6 +282,9 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
   function filtered() {
     const q = st.q.trim().toLowerCase();
     return data.events.filter((e) => {
+      if ((e.cat || "音楽") !== st.cat) return false;
+      if (st.cat === "音楽" && st.genre && !(e.genres || []).includes(st.genre)) return false;
+      if (st.cat === "それ以外" && st.otype && e.other_type !== st.otype) return false;
       const v = venues[e.venue_key] || {};
       if (st.area && (v.area || e.area) !== st.area) return false;
       if (st.kind && v.kind !== st.kind) return false;
@@ -268,8 +308,10 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
     const room = e.venue_raw && v.name && e.venue_raw !== v.name && e.venue_raw.includes(v.name.slice(0, 4)) ? e.venue_raw : v.name;
     const links = (e.links || []).map((l) => safeUrl(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : "").join("")
       + (e.ticket_links || []).map((l) => safeUrl(l.url) ? `<a class="tk" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : "").join("");
-    const tags = (v.kind && v.kind !== "その他" ? `<span class="tag k-${esc(v.kind)}">${esc(v.kind)}</span>` : "")
-      + (e.tags || []).map((t) => `<span class="tag g-${esc(t)}">${esc(t)}</span>`).join("")
+    const tags = (e.other_type ? `<span class="tag o">${esc(e.other_type)}</span>` : "")
+      + (e.genres || []).map((t) => `<span class="tag g g-${esc(t)}">${esc(t)}</span>`).join("")
+      + (e.tags || []).map((t) => `<span class="tag f-${esc(t)}">${esc(t)}</span>`).join("")
+      + (v.kind && v.kind !== "その他" ? `<span class="tag k-${esc(v.kind)}">${esc(v.kind)}</span>` : "")
       + `<span class="tag area">${esc(v.area || e.area || "")}</span>`;
     const cancel = /中止/.test(e.status || "");
     return `<article class="ev${cancel ? " is-cancel" : ""}" style="--i:${Math.min(i, 12)}">
@@ -288,10 +330,13 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
   function render() {
     const evs = filtered();
     const list = $("list");
-    $("count").innerHTML = `<b>${evs.length}</b>公演` + (st.area || st.kind || st.venue || st.q || st.month ? `<button class="clear" id="clear" type="button">絞り込みを解除</button>` : "");
+    $("count").innerHTML = `<b>${evs.length}</b>${st.cat === "音楽" ? "公演" : "件"}` + ((st.cat === "音楽" ? st.genre : st.otype) || st.area || st.kind || st.venue || st.q || st.month ? `<button class="clear" id="clear" type="button">絞り込みを解除</button>` : "");
     if ($("clear")) $("clear").addEventListener("click", clearAll);
+    const hint = $("hint");
+    hint.hidden = !(st.cat === "音楽" && st.genre);
+    if (!hint.hidden) hint.textContent = `ジャンルが分かった公演だけを出しています（ジャンル付きは音楽全体の${Math.round(100 * data.events.filter((e) => e.cat !== "それ以外" && (e.genres || []).length).length / Math.max(1, data.events.filter((e) => e.cat !== "それ以外").length))}%）。`;
     if (!evs.length) {
-      list.innerHTML = `<div class="empty">条件に合う公演がありません。<br>地域や会場の指定を外すと見つかるかもしれません。</div>`;
+      list.innerHTML = `<div class="empty">条件に合う${st.cat === "音楽" ? "公演" : "催し"}がありません。<br>ジャンルや会場の指定を外すと見つかるかもしれません。</div>`;
       $("more").hidden = true;
       return;
     }
@@ -305,7 +350,7 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
       const w = new Date(Date.UTC(+y, +m - 1, +dd)).getUTCDay();
       const hol = HOLIDAYS[d];
       html += `<section class="day" aria-label="${+m}月${+dd}日">
-        <div class="dayhead"><span class="badge w${w}${hol ? " hol" : ""}"><span class="md">${+m}/${+dd}</span><span class="wd">${hol ? "祝" : WD[w]}</span></span>${hol ? `<span class="holname">${esc(hol)}</span>` : ""}<span class="daycount">${total.get(d)}公演</span></div>
+        <div class="dayhead"><span class="badge w${w}${hol ? " hol" : ""}"><span class="md">${+m}/${+dd}</span><span class="wd">${hol ? "祝" : WD[w]}</span></span>${hol ? `<span class="holname">${esc(hol)}</span>` : ""}<span class="daycount">${total.get(d)}${st.cat === "音楽" ? "公演" : "件"}</span></div>
         <div class="evs">${items.map((e) => card(e, n++)).join("")}</div>
       </section>`;
     }
@@ -315,9 +360,32 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
     $("more").hidden = evs.length <= shown;
   }
 
-  function clearAll() { Object.assign(st, { area: "", kind: "", venue: "", q: "", month: "" }); $("q").value = ""; update(); }
+  function clearAll() { Object.assign(st, { genre: "", otype: "", area: "", kind: "", venue: "", q: "", month: "" }); $("q").value = ""; update(); }
+
+  function countBy(list, f) {
+    const c = {};
+    list.forEach((e) => f(e).forEach((k) => { c[k] = (c[k] || 0) + 1; }));
+    return c;
+  }
 
   function update() {
+    const inCat = data.events.filter((e) => (e.cat || "音楽") === st.cat);
+    document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.cat === st.cat)));
+    $("genreRow").hidden = st.cat !== "音楽";
+    $("otypeRow").hidden = st.cat === "音楽";
+    if (st.cat === "音楽") {
+      const gc = countBy(inCat, (e) => e.genres || []);
+      const gs = GENRES.filter((g) => gc[g]);
+      if (st.genre && !gc[st.genre]) st.genre = "";
+      chipRow($("genres"), gs, "genre", gc);
+    } else {
+      const oc = countBy(inCat, (e) => [e.other_type || "その他"]);
+      const os = OTYPES.filter((o) => oc[o]);
+      if (st.otype && !oc[st.otype]) st.otype = "";
+      chipRow($("otypes"), os, "otype", oc);
+    }
+    const vc = countBy(inCat, (e) => [e.venue_key]);
+    data.venues.forEach((v) => { v.n = vc[v.id] || 0; });
     chipRow($("areas"), data.areas, "area");
     chipRow($("kinds"), KINDS, "kind");
     venueOptions();
@@ -348,9 +416,17 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
     months.forEach((m) => { const o = document.createElement("option"); o.value = m; o.textContent = `${m.slice(0, 4)}年${+m.slice(5)}月`; $("month").appendChild(o); });
     if (st.month && !months.includes(st.month)) st.month = "";
     $("q").value = st.q;
+    const nMusic = data.events.filter((e) => (e.cat || "音楽") === "音楽").length;
+    $("n-music").textContent = nMusic;
+    $("n-other").textContent = data.events.length - nMusic;
     sources();
     update();
   }
+
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+    if (st.cat === b.dataset.cat) return;
+    st.cat = b.dataset.cat; st.venue = ""; update();
+  }));
 
   $("venue").addEventListener("change", (e) => { st.venue = e.target.value; shown = PAGE; save(); render(); });
   $("month").addEventListener("change", (e) => { st.month = e.target.value; shown = PAGE; save(); render(); });

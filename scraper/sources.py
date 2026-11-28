@@ -134,24 +134,22 @@ def beat_station():
     return out
 
 
-def queblick():
+def _queblick_style(base, venue_id, label):
+    """Queblick と OP's は同じ作りのサイト（/schedule/YYYY/MM/）。"""
     out = []
     seen = set()
     for y, m in months_ahead(MONTHS):
-        url = f"https://queblick.com/schedule/{y}/{m:02d}/"
+        url = f"{base}/schedule/{y}/{m:02d}/"
         try:
             s = soup(fetch(url))
         except Exception:  # noqa: BLE001  まだ公開されていない月は404になる
             continue
-        items = s.select("a[href*='/schedule/']")
-        got = 0
-        for a in items:
+        for a in s.select("a[href*='/schedule/']"):
             dt = a.select_one(".event-date .date-text")
             ttl = a.select_one(".event-title .Bcont")
             if not (dt and ttl) or a["href"] in seen:
                 continue
             seen.add(a["href"])
-            got += 1
             mo, d = [int(x) for x in dt.get_text(strip=True).split("/")]
             fields = {}
             for dl in a.select("dl.Bbox"):
@@ -159,10 +157,243 @@ def queblick():
                 if t and c:
                     fields[norm(t.get_text()).rstrip(":")] = norm(c.get_text(" "))
             price = " / ".join(f"{k} {fields[k]}" for k in ("ADV", "DOOR") if k in fields) or None
-            out.append(event("Queblick 公式", date(y if mo >= m else y + 1, mo, d), ttl.get_text(strip=True),
-                             venue=V["queblick"], artist=fields.get("ACT"),
+            out.append(event(label, date(y if mo >= m else y + 1, mo, d), ttl.get_text(strip=True),
+                             venue=V[venue_id], artist=fields.get("ACT"),
                              open_=fields.get("OPEN"), start=fields.get("START"),
                              price=price, url=a["href"]))
+    return out
+
+
+def queblick():
+    return _queblick_style("https://queblick.com", "queblick", "Queblick 公式")
+
+
+def ops():
+    return _queblick_style("https://op-s.info", "ops", "OP's 公式")
+
+
+def _ics_events(ics):
+    """iCal を {項目: 値} の list に。"""
+    out = []
+    unfolded = re.sub(r"\r?\n[ \t]", "", ics)
+    for blk in unfolded.split("BEGIN:VEVENT")[1:]:
+        f = {}
+        for line in blk.splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                f[k.split(";")[0]] = v.replace("\\,", ",").replace("\\n", "\n").replace("\\;", ";").strip()
+        ds = f.get("DTSTART", "")[:8]
+        if len(ds) == 8 and ds.isdigit():
+            f["_date"] = date(int(ds[:4]), int(ds[4:6]), int(ds[6:8]))
+            out.append(f)
+    return out
+
+
+def kieth_flack():
+    """公式が配っている iCal。ジャンルは月表示ページの記事タグ（tag-house など）から。"""
+    tags = {}
+    for y, m in months_ahead(4):
+        try:
+            s = soup(fetch(f"https://kiethflack.net/schedule/month/{y}-{m:02d}/"))
+        except Exception:  # noqa: BLE001  タグが取れなくても公演は載せる
+            continue
+        for art in s.select("article[data-event-id]"):
+            a = art.select_one("a[href*='/schedule/']")
+            if a:
+                t = [c[4:].replace("-", " ") for c in art.get("class", []) if c.startswith("tag-")]
+                tags.setdefault(a["href"].rstrip("/"), set()).update(t)
+    out = []
+    for f in _ics_events(fetch("https://kiethflack.net/schedule/?ical=1&eventDisplay=list")):
+        desc = f.get("DESCRIPTION", "")
+        o, st = open_start(desc)
+        pm = re.search(r"((?:ADV|DOOR|前売|当日)[^\n]{0,60})", desc, re.I)
+        out.append(event("Kieth Flack 公式", f["_date"], f.get("SUMMARY", ""), venue=V["keith-flack"],
+                         open_=o, start=st, price=pm.group(1) if pm else None, url=f.get("URL"))
+                   | {"_text": desc[:600],
+                      "src_genre": " / ".join(sorted(tags.get((f.get("URL") or "").rstrip("/"), ()))) or None})
+    return out
+
+
+def voodoo():
+    out = []
+    for y, m in months_ahead(MONTHS):
+        url = f"https://voodoolounge.jp/{y}{m:02d}.html"
+        try:
+            s = soup(fetch(url))
+        except Exception:  # noqa: BLE001
+            continue
+        for day in s.select("div.days"):
+            dm = re.match(r"(\d{1,2})/(\d{1,2})", norm(day.select_one(".date3").get_text()) if day.select_one(".date3") else "")
+            if not dm:
+                continue
+            f = {}
+            for c in day.select(".cat"):
+                d_ = c.find_next_sibling(class_="desc")
+                if d_:
+                    f[norm(c.get_text()).upper()] = d_.get_text("\n")
+            title = norm(f.get("TITLE", ""))
+            if not title:
+                continue
+            mo, d = int(dm.group(1)), int(dm.group(2))
+            o, st = open_start("OPEN / START " + norm(f.get("OPEN / START", "")))
+            cast = [norm(x) for x in re.split(r"\n|/", f.get("CAST", "")) if norm(x) and not norm(x).startswith("【")]
+            out.append(event("Voodoo Lounge 公式", date(y if mo >= m else y + 1, mo, d), title,
+                             venue=V["voodoo"], artist=" / ".join(cast)[:200] or None, open_=o, start=st,
+                             price=norm(f.get("ADV / DOOR", "")) or None, url=url)
+                       | {"_text": norm(f.get("CAST", "") + " " + f.get("INFO", ""))[:600]})
+    return out
+
+
+def gates7():
+    """店のスケジュール（Shift_JIS）。日付の横にジャンル（POPS/ROCK など）が書いてある。"""
+    out = []
+    for y, m in months_ahead(MONTHS):
+        url = f"https://www.gates7.com/schedule/index2.php?nen={y}&tuki={m}"
+        s = soup(fetch(url, encoding="cp932"))
+        mon = s.select_one("#mon")
+        if mon and not re.search(rf"{y}\.\s*{m}\b", norm(mon.get_text())):
+            continue  # まだ公開されていない月
+        for sm in s.select("font#schem"):
+            dm = re.match(r"(\d{1,2})日", norm(sm.get_text()))
+            row = sm.find_parent("tr")
+            if not (dm and row):
+                continue
+            g = row.select_one("font#sche")
+            anchor = row.select_one("a[name]")
+            body = row.find_next_sibling("tr")
+            body = body.find_next_sibling("tr") if body else None
+            tds = body.find_all("td", recursive=False) if body else []
+            if len(tds) < 2:
+                continue
+            divs = tds[1].find_all("div", recursive=False)
+            head = next((d_ for d_ in divs if d_.get("id") == "head"), None)
+            artist = norm(head.get_text(" ")) if head else None
+            before = []
+            for d_ in divs:
+                if d_ is head:
+                    break
+                if d_.get("id") == "typemb" and norm(d_.get_text()):
+                    before.append(norm(d_.get_text(" ")))
+            title = before[0] if before else artist
+            if not title:
+                continue
+            info = "\n".join(d_.get_text("\n") for d_ in divs if d_.get("id") == "typemb")
+            o, st = open_start(info)
+            pm = re.search(r"(前売[^\n【]*)", info)
+            inq = re.search(r"問合せ\s*([^\n]+)", info)
+            status = "中止" if "中止" in info else ("SOLD OUT" if re.search(r"sold\s*out|完売", info, re.I) else None)
+            out.append(event("Gate's7 公式", date(y, m, int(dm.group(1))), title, venue=V["gates7"],
+                             artist=artist, open_=o, start=st, price=norm(pm.group(1)) if pm else None,
+                             status=status, url=url + (f"#{anchor['name']}" if anchor else ""),
+                             contact=norm(inq.group(1)) if inq else None)
+                       | {"src_genre": norm(g.get_text()) if g else None,
+                          "_text": norm(tds[1].get_text(" "))[:600]})
+    return out
+
+
+def utero():
+    out = []
+    seen = set()
+    for page in range(1, 6):
+        url = "https://utero.jp/category/event/" + (f"page/{page}/" if page > 1 else "")
+        try:
+            s = soup(fetch(url))
+        except Exception:  # noqa: BLE001
+            break
+        arts = s.select("article")
+        if not arts:
+            break
+        future = 0
+        for art in arts:
+            h1 = art.select_one("h1")
+            a = art.select_one("h2.entry-title a")
+            dm = re.search(r"(\d{4})\s*(\d{1,2})/(\d{1,2})", norm(h1.get_text()) if h1 else "")
+            if not (a and dm) or a["href"] in seen:
+                continue
+            seen.add(a["href"])
+            d = date(int(dm.group(1)), int(dm.group(2)), int(dm.group(3)))
+            if d >= date.today():
+                future += 1
+            body = art.select_one(".entry-content")
+            text = body.get_text("\n") if body else ""
+            mm = re.search(r"OPEN\s*/\s*START\s*\n+\s*([\d:]+)\s*/\s*([\d:]+)", text, re.I)
+            o, st = (mm.group(1), mm.group(2)) if mm else open_start(text)
+            cm = re.search(r"CAST\s*\n+([^\n]+)", text)
+            pm = re.search(r"ADV\s*/\s*DOOR\s*\n+\s*([^\n]+)", text, re.I)
+            out.append(event("UTERO 公式", d, a.get_text(strip=True), venue=V["utero"],
+                             artist=norm(cm.group(1)) if cm else None, open_=o, start=st,
+                             price=norm(pm.group(1)) if pm else None, url=a["href"])
+                       | {"_text": norm(text)[:600]})
+        if future == 0:
+            break
+    return out
+
+
+def livlabo():
+    s = soup(fetch("https://livlabo.com/live/"))
+    out = []
+    for a in s.select("a.live-list"):
+        day = a.select_one(".live-list__detail__day")
+        dm = re.search(r"(\d{4})\.(\d{1,2})\.(\d{1,2})", day.get_text() if day else "")
+        ttl = a.select_one(".live-list__title")
+        if not (dm and ttl):
+            continue
+        tm = a.select_one(".live-list__detail__time")
+        mm = re.match(r"\s*(\d{1,2}:\d{2})\s*/\s*(\d{1,2}:\d{2})", tm.get_text() if tm else "")
+        cap = a.select_one(".caption")
+        cap_t = cap.get_text("\n") if cap else ""
+        cm = re.search(r"出演[：:]\s*\n*([^\n]+)", cap_t)
+        pm = re.search(r"(前売[^\n]*)", cap_t)
+        out.append(event("LIV LABO 公式", date(int(dm.group(1)), int(dm.group(2)), int(dm.group(3))),
+                         ttl.get_text(strip=True), venue=V["liv-labo"],
+                         artist=norm(cm.group(1)) if cm else None,
+                         open_=mm.group(1) if mm else None, start=mm.group(2) if mm else None,
+                         price=norm(pm.group(1)) if pm else None, url=a["href"])
+                   | {"_text": norm(cap_t)[:600]})
+    return out
+
+
+def kokura_fuse():
+    out = []
+    for y, m in months_ahead(MONTHS):
+        url = f"https://kokurafuse.com/monthly/?d={y}-{m:02d}-01"
+        s = soup(fetch(url))
+        for it in s.select("article.schedule-item"):
+            t = it.select_one("time.event__date")
+            h2 = it.select_one(".event__title")
+            if not (t and h2 and t.get("datetime")):
+                continue
+            d = datetime.strptime(t["datetime"][:10], "%Y-%m-%d").date()
+            if (d.year, d.month) != (y, m):
+                continue
+            tm = it.select_one(".event__time dd")
+            pr = it.select_one(".event__price dd")
+            cast = it.select_one(".event__cast dd")
+            a = it.select_one(".event__cta a[href]")
+            o, st = open_start(tm.get_text() if tm else "")
+            out.append(event("小倉FUSE 公式", d, h2.get_text(" ", strip=True), venue=V["kokura-fuse"],
+                             artist=norm(cast.get_text(" ")) if cast else None, open_=o, start=st,
+                             price=norm(pr.get_text(" ")) if pr else None, url=a["href"] if a else url))
+    return out
+
+
+def unitedlab():
+    """告知ページ（LIVE と書かれたものだけ）。時刻は載っていない。"""
+    s = soup(fetch("https://unitedlab.live/events-news/"))
+    out = []
+    for card in s.select(".card__body"):
+        labels = [norm(x.get_text()).upper() for x in card.select(".badge")]
+        t = card.select_one("time[datetime]")
+        h3 = card.select_one("h3")
+        a = card.select_one("a[href]")
+        if "LIVE" not in labels or not (t and h3):
+            continue
+        title = re.sub(r"\s*(開催決定|開催)$", "", norm(h3.get_text()))
+        ex = card.select_one(".card__excerpt")
+        out.append(event("UNITEDLAB 公式", datetime.strptime(t["datetime"][:10], "%Y-%m-%d").date(), title,
+                         venue=V["unitedlab"],
+                         url=("https://unitedlab.live" + a["href"]) if a and a["href"].startswith("/") else (a["href"] if a else None))
+                   | {"_text": norm(ex.get_text()) if ex else ""})
     return out
 
 
@@ -375,6 +606,14 @@ SOURCES = [
     ("beat-station", "BEAT STATION 公式", beat_station, "会場"),
     ("queblick", "Queblick 公式", queblick, "会場"),
     ("himitsu", "LIVE HOUSE 秘密 公式", himitsu, "会場"),
+    ("ops", "OP's 公式", ops, "会場"),
+    ("kieth-flack", "Kieth Flack 公式", kieth_flack, "会場"),
+    ("voodoo", "Voodoo Lounge 公式", voodoo, "会場"),
+    ("gates7", "Gate's7 公式", gates7, "会場"),
+    ("utero", "UTERO 公式", utero, "会場"),
+    ("livlabo", "LIV LABO 公式", livlabo, "会場"),
+    ("kokura-fuse", "小倉FUSE 公式", kokura_fuse, "会場"),
+    ("unitedlab", "UNITEDLAB 公式", unitedlab, "会場"),
     ("civic-hall", "福岡市民ホール 公式", civic_hall, "会場"),
     ("sunpalace", "福岡サンパレス 公式", sunpalace, "会場"),
     ("acros", "アクロス福岡 公式", acros, "会場"),
