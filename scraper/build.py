@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from classify import classify  # noqa: E402
 from common import key, norm  # noqa: E402
 from sources import SOURCES  # noqa: E402
+from thumbs import attach  # noqa: E402
 from venues import AREAS, VENUES  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -60,6 +61,8 @@ def run_sources(only=None):
                 if len(evs) == 0 and prev_n >= 5:
                     raise RuntimeError(f"0件になった（前回 {prev_n} 件）。サイトの作りが変わった可能性")
                 now = datetime.now(JST).isoformat(timespec="seconds")
+                if kind == "会場" and "手動" in name:  # 手で渡されたデータは、渡された日を取得日とする
+                    now = load(os.path.join(ROOT, "manual", f"{sid}.json"), {}).get("updated") or now
                 with open(raw_path, "w", encoding="utf-8") as f:
                     json.dump({"ok": True, "fetched_at": now, "events": evs}, f, ensure_ascii=False)
                 st.update(ok=True, count=len(evs), fetched_at=now, seconds=round(time.time() - t0))
@@ -111,7 +114,7 @@ def merge(events):
         exact = [m for m in cands if m["start"] and m["start"] == e["start"]]
         for m in (exact or cands)[:1]:
                 # 同じ公演：空欄を埋め、リンクと情報源を足す
-                for f in ("artist", "open", "start", "price", "contact", "area", "genre", "src_genre"):
+                for f in ("artist", "open", "start", "price", "contact", "area", "genre", "src_genre", "image", "force_other"):
                     if not m.get(f) and e.get(f):
                         m[f] = e[f]
                 if e.get("_text"):
@@ -156,9 +159,10 @@ def main():
     today = datetime.now(JST).date().isoformat()
     events = [e for e in events if keep(e, today)]
     merged = merge(events)
+    attach(merged)
     for e in merged:
         classify(e)
-        for f in ("_text", "genre", "src_genre"):
+        for f in ("_text", "genre", "src_genre", "force_other"):
             e.pop(f, None)
 
     # 画面で使う会場一覧：リストの会場＋リスト外で出てきた会場

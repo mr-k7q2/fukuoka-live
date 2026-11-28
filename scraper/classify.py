@@ -14,7 +14,7 @@ OTHER_TYPES = [
     ("伝統芸能", re.compile(r"能楽|狂言|歌舞伎|文楽|神楽|人形浄瑠璃|日本舞踊|薪能")),
     ("ダンス・バレエ", re.compile(r"バレエ|ballet|ダンス公演|舞踊|ベリーダンス|belly ?dance|コンテンポラリーダンス", re.I)),
     ("演劇", re.compile(r"演劇|劇団|朗読劇|芝居|舞台「|舞台『|ストレートプレイ|一人芝居|人形劇")),
-    ("その他", re.compile(r"マジック|サーカス|プロレス|格闘技|ボクシング|上映会|映画祭|ポーカー|コスプレ|eスポーツ|アイスショー|将棋|囲碁|ランウェイ|runway|ファッションショー")),
+    ("その他", re.compile(r"マジック|サーカス|プロレス|格闘技|ボクシング|上映会|映画祭|ポーカー|コスプレ|eスポーツ|アイスショー|将棋|囲碁|怪談|ランウェイ|runway|ファッションショー")),
 ]
 # これがあれば音楽公演とみなす（「バレエ音楽コンサート」などを音楽側に残す）
 MUSIC_WORD = re.compile(r"コンサート|演奏会|リサイタル|concert|recital|弾き語り|オーケストラ|交響楽団|ワンマン|one ?man|band ?set|バンドセット|ライブツアー|live ?tour", re.I)
@@ -32,6 +32,8 @@ SRC_NOT_MUSIC = re.compile(r"belly ?dance|ベリーダンス|dance ?show|お笑�
 
 def other_type(e):
     """音楽ではない催しなら種類名、音楽なら None。"""
+    if e.get("force_other"):
+        return e["force_other"]
     text = f"{e.get('title') or ''} {e.get('artist') or ''}"
     g = (e.get("genre") or "").strip()  # 市民ホールの分類
     sg = e.get("src_genre") or ""

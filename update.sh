@@ -2,7 +2,7 @@
 # 毎日の更新：取得 → テスト → 変化があればコミットして push（GitHub Pages が自動で表示を更新）
 set -euo pipefail
 cd "$(dirname "$0")"
-python3 -m pip install -q beautifulsoup4 lxml pytest >/dev/null 2>&1 || true
+python3 -m pip install -q beautifulsoup4 lxml pytest pillow >/dev/null 2>&1 || true
 python3 -m pytest -q tests
 python3 scraper/build.py
 python3 - <<'P'
@@ -13,7 +13,7 @@ print(f"events={len(d['events'])} sources_ok={ok}/{len(d['sources'])}")
 if len(d["events"]) < 50:
     sys.exit("公演が50件未満。異常とみなして送らない")
 P
-git add docs/data state
+git add -A docs/data docs/thumbs state
 if git diff --cached --quiet; then
   echo "変化なし"
   exit 0

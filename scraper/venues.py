@@ -32,7 +32,7 @@ VENUES = [
     dict(id="graf", name="graf", area="福岡市", kind="ライブハウス",
          url=None, aliases=["graf"]),
     dict(id="rooms", name="ROOMS", area="福岡市", kind="ライブハウス",
-         url=None, aliases=["rooms"]),
+         url="https://www.saito-kikaku.co.jp/rooms/", aliases=["rooms"]),
     dict(id="unitedlab", name="UNITEDLAB", area="福岡市", kind="ライブハウス",
          url="https://unitedlab.live/", aliases=["unitedlab", "united lab"]),
     dict(id="ragg", name="RAG.G", area="福岡市", kind="ライブハウス",

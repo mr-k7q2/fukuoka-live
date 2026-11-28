@@ -1,0 +1,224 @@
+{
+ "note": "ROOMS の公演。公式サイトに自動更新の環境からつながらないため、運用側が月1回ほど読み取って渡すデータをここに入れる。自動更新はこのファイルを書き換えない。",
+ "source_url": "https://www.saito-kikaku.co.jp/rooms/",
+ "updated": "2026-11-28T22:24:00+09:00",
+ "events": [
+  {
+   "date": "2026-11-28",
+   "artist": "安川クインテット / ETちえみBAND / U-Kittan / The Gloomy Chandlers / Banda Ivan",
+   "title": "博多BIG D",
+   "open": "18:00",
+   "start": "18:30",
+   "price": "前売¥3,000 当日¥3,500（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-11-28/"
+  },
+  {
+   "date": "2026-11-29",
+   "artist": "冬にわかれて",
+   "title": "「forgotten」リリースツアー 福岡公演",
+   "open": "16:00",
+   "start": "16:30",
+   "price": "1部 開場16:00 開演16:30／2部 開場20:00 開演20:30　一般¥6,000 学生¥4,000（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-11-29/"
+  },
+  {
+   "date": "2026-12-02",
+   "artist": "スワヴェク・ヤスクウケ",
+   "title": "Piano Solo Japan Tour 2026",
+   "open": "18:30",
+   "start": "19:00",
+   "price": "一般 前売¥6,800 当日¥7,300、U25 前売¥4,800 当日¥5,300（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-2/"
+  },
+  {
+   "date": "2026-12-04",
+   "artist": "ジェーン・スー×伊藤亜和",
+   "title": "「あなたのほうは、どうですか？」",
+   "open": "19:00",
+   "start": "19:30",
+   "price": "書籍付き¥5,000 ライブのみ¥3,500、当日+¥500（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-4/",
+   "other_type": "講演・トーク"
+  },
+  {
+   "date": "2026-12-05",
+   "artist": "関取 花",
+   "title": "関取花 TOUR 2026「気づいたら始まっていた」",
+   "open": "17:00",
+   "start": "17:30",
+   "price": "前売¥5,000（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-5/"
+  },
+  {
+   "date": "2026-12-06",
+   "artist": "CiON",
+   "title": "CiON BAND TOUR 2026 A/W \"BRASS ON\"",
+   "open": "16:30",
+   "start": "17:00",
+   "price": "VIP¥10,000 一般¥5,000 学生¥3,000（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-6/",
+   "status": "SOLD OUT"
+  },
+  {
+   "date": "2026-12-11",
+   "artist": "MARIA FLAMENCA",
+   "title": "半世紀LIVE",
+   "open": "18:30",
+   "start": "19:00",
+   "price": "前売¥5,000 当日¥5,500、中学生以下半額（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-11/"
+  },
+  {
+   "date": "2026-12-12",
+   "artist": "米倉利紀",
+   "title": "「sTYle72 cafe. 2026」",
+   "open": "15:30",
+   "start": "16:00",
+   "price": "全席指定 前売¥8,800（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-12/"
+  },
+  {
+   "date": "2026-12-13",
+   "artist": "H.J.Freaks",
+   "title": "H.J.Freaksワンマンライブ in 福岡",
+   "open": "17:30",
+   "start": "18:00",
+   "price": "VIP¥12,000 前売¥8,000 当日¥8,500（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-13/"
+  },
+  {
+   "date": "2026-12-18",
+   "artist": "RefRise",
+   "title": "RefRise LIVE TOUR 2026\"AUTUMN→WINTER\"",
+   "open": "19:00",
+   "start": "19:30",
+   "price": "応援¥6,000 一般¥4,000 学生¥2,000（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-18/"
+  },
+  {
+   "date": "2026-12-19",
+   "artist": "秋田慎治",
+   "title": "秋田慎治 solo piano tour 2026",
+   "open": "13:30",
+   "start": "14:00",
+   "price": "前売¥3,500 当日¥4,000（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-19-2/",
+   "venue": "ethnico"
+  },
+  {
+   "date": "2026-12-19",
+   "artist": "ゆうちゃんバンド",
+   "title": "ゆうちゃんバンド"
+  },
+  {
+   "date": "2026-12-20",
+   "artist": "BAKKY",
+   "title": "BAKKYカラオケ大会"
+  },
+  {
+   "date": "2026-12-25",
+   "artist": "矢野妃菜喜",
+   "title": "Hinaki Yano Christmas Live Party Tour 2026",
+   "open": "18:30",
+   "start": "19:00",
+   "price": "全席指定 前売¥6,600",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-25/"
+  },
+  {
+   "date": "2026-12-26",
+   "artist": "九州大学軽音楽部ジャズ研究会 Rhythm Society Jazz Orchestra",
+   "title": "Rhythm Society Jazz Orchestra Regular Live 2026"
+  },
+  {
+   "date": "2026-12-27",
+   "artist": "紘毅",
+   "title": "紘毅クリスマスライブ2026",
+   "open": "15:00",
+   "start": "15:30",
+   "price": "プレミアム¥8,000 一般 前売¥5,000 当日¥5,500（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-27/"
+  },
+  {
+   "date": "2027-01-17",
+   "artist": "浅岡雄也",
+   "title": "浅岡雄也ライブツアー2027「あの日、まだ夢を追っている～アコースティックな旅～」",
+   "open": "16:30",
+   "start": "17:00",
+   "price": "椅子席¥6,000 立見¥5,000",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-1-17/"
+  },
+  {
+   "date": "2027-01-29",
+   "artist": "城谷歩",
+   "title": "「怪談ツアー2027」",
+   "open": "18:30",
+   "start": "19:00",
+   "price": "前売¥4,500（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-1-29/",
+   "other_type": "その他"
+  },
+  {
+   "date": "2027-01-31",
+   "artist": "ギャランティーク和恵",
+   "title": "「ギャランティーク和恵 SHOW 2027」",
+   "open": "16:00",
+   "start": "17:00",
+   "price": "全席指定 前売¥5,400（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-1-31/"
+  },
+  {
+   "date": "2027-02-06",
+   "artist": "The TRAVELLERS with 藤井尚之＆中村達也",
+   "title": "The TRAVELLERS with Naoyuki Fujii 2027",
+   "open": "18:30",
+   "start": "19:00",
+   "price": "前売¥5,500（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-2-6/"
+  },
+  {
+   "date": "2027-02-14",
+   "artist": "GOOD BYE APRIL",
+   "title": "GOOD BYE APRIL ONEMAN TOUR 2027「あしたへ」",
+   "open": "16:30",
+   "start": "17:00",
+   "price": "前売¥6,500（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-2-14/"
+  },
+  {
+   "date": "2027-02-19",
+   "artist": "RAG FAIR",
+   "title": "RAG FAIR LIVE TOUR 2026-2027 「The Story of \"Hmm…\"」",
+   "open": "18:30",
+   "start": "19:00",
+   "price": "前売¥7,500 高校生以下¥4,900 立見¥5,625（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-2-19/"
+  },
+  {
+   "date": "2027-02-20",
+   "artist": "RAG FAIR",
+   "title": "RAG FAIR LIVE TOUR 2026-2027 「The Story of \"Hmm…\"」",
+   "open": "14:30",
+   "start": "15:00",
+   "price": "前売¥7,500 高校生以下¥4,900 立見¥5,625（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-2-20/"
+  },
+  {
+   "date": "2027-03-27",
+   "artist": "森智大トリオ",
+   "title": "「森智大トリオ」",
+   "open": "15:00",
+   "start": "15:30",
+   "price": "1部 開場15:00 開演15:30／2部 開場18:30 開演19:00　前売¥6,500（1ドリンク込み）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-3-27/"
+  },
+  {
+   "date": "2027-03-28",
+   "artist": "石若 駿トリオ＋1",
+   "title": "「The Shun Ishiwaka Trio+1」",
+   "open": "15:00",
+   "start": "15:30",
+   "price": "昼 開場15:00 開演15:30／夜 開場18:30 開演19:00　一般¥7,000 U25¥5,000（別途ドリンク¥600）",
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-3-28/"
+  }
+ ]
+}

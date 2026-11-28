@@ -4,13 +4,14 @@
 例外を投げずに空を返すことがあるので、件数は build.py 側で監視する。
 """
 import json
+import os
 import re
 from datetime import date, datetime
 
 from bs4 import BeautifulSoup
 
 from common import (event, fetch, infer_year, match_venue, months_ahead, norm,
-                    open_start)
+                    open_start, pick_img)
 from venues import VENUES
 
 V = {v["id"]: v for v in VENUES}
@@ -49,7 +50,7 @@ def zepp():
                 venue=V["zepp-fukuoka"], artist=perf.get_text(strip=True) if perf else None,
                 open_=o.get_text(strip=True) if o else None, start=st.get_text(strip=True) if st else None,
                 price=price, status="SOLD OUT" if price and "SOLD OUT" in price else None,
-                url=a.get("href"),
+                url=a.get("href"), image=pick_img(a.select_one("img"), "https://www.zepp.co.jp/"),
                 contact=contact.get_text(" ", strip=True).replace("[お問合せ]", "") if contact else None))
     return out
 
@@ -114,7 +115,8 @@ def beat_station():
         info = {norm(b.dt.get_text()): norm(b.dd.get_text(" ")) for b in art.select(".bundle") if b.dt and b.dd}
         os_ = info.get("OPEN / START", "")
         mm = re.match(r"([\d:]+)\s*/\s*([\d:]+)", os_)
-        times[k] = (mm.group(1) if mm else None, mm.group(2) if mm else None, info.get("ADV / DOOR"))
+        times[k] = (mm.group(1) if mm else None, mm.group(2) if mm else None, info.get("ADV / DOOR"),
+                    pick_img(art.select_one("img")))
     out = []
     unfolded = re.sub(r"\r?\n[ \t]", "", ics)
     for blk in unfolded.split("BEGIN:VEVENT")[1:]:
@@ -128,9 +130,10 @@ def beat_station():
             continue
         d = date(int(ds[:4]), int(ds[4:6]), int(ds[6:8]))
         title = norm(f.get("SUMMARY", ""))
-        o, st, price = times.get((d.isoformat(), (f.get("URL") or "").rstrip("/")), (None, None, None))
+        o, st, price, img = times.get((d.isoformat(), (f.get("URL") or "").rstrip("/")), (None, None, None, None))
         out.append(event("BEAT STATION 公式", d, title, venue=V["beat-station"],
-                         open_=o, start=st, price=price, url=f.get("URL")))
+                         open_=o, start=st, price=price, url=f.get("URL"),
+                         image=img or (f.get("ATTACH") if (f.get("ATTACH") or "").startswith("https://") else None)))
     return out
 
 
@@ -160,7 +163,7 @@ def _queblick_style(base, venue_id, label):
             out.append(event(label, date(y if mo >= m else y + 1, mo, d), ttl.get_text(strip=True),
                              venue=V[venue_id], artist=fields.get("ACT"),
                              open_=fields.get("OPEN"), start=fields.get("START"),
-                             price=price, url=a["href"]))
+                             price=price, url=a["href"], image=pick_img(a.select_one("img"), base)))
     return out
 
 
@@ -208,7 +211,8 @@ def kieth_flack():
         o, st = open_start(desc)
         pm = re.search(r"((?:ADV|DOOR|前売|当日)[^\n]{0,60})", desc, re.I)
         out.append(event("Kieth Flack 公式", f["_date"], f.get("SUMMARY", ""), venue=V["keith-flack"],
-                         open_=o, start=st, price=pm.group(1) if pm else None, url=f.get("URL"))
+                         open_=o, start=st, price=pm.group(1) if pm else None, url=f.get("URL"),
+                         image=f.get("ATTACH") if (f.get("ATTACH") or "").startswith("https://") else None)
                    | {"_text": desc[:600],
                       "src_genre": " / ".join(sorted(tags.get((f.get("URL") or "").rstrip("/"), ()))) or None})
     return out
@@ -239,7 +243,8 @@ def voodoo():
             cast = [norm(x) for x in re.split(r"\n|/", f.get("CAST", "")) if norm(x) and not norm(x).startswith("【")]
             out.append(event("Voodoo Lounge 公式", date(y if mo >= m else y + 1, mo, d), title,
                              venue=V["voodoo"], artist=" / ".join(cast)[:200] or None, open_=o, start=st,
-                             price=norm(f.get("ADV / DOOR", "")) or None, url=url)
+                             price=norm(f.get("ADV / DOOR", "")) or None, url=url,
+                             image=pick_img(day.select_one(".boxleft img"), url))
                        | {"_text": norm(f.get("CAST", "") + " " + f.get("INFO", ""))[:600]})
     return out
 
@@ -285,7 +290,8 @@ def gates7():
             out.append(event("Gate's7 公式", date(y, m, int(dm.group(1))), title, venue=V["gates7"],
                              artist=artist, open_=o, start=st, price=norm(pm.group(1)) if pm else None,
                              status=status, url=url + (f"#{anchor['name']}" if anchor else ""),
-                             contact=norm(inq.group(1)) if inq else None)
+                             contact=norm(inq.group(1)) if inq else None,
+                             image=pick_img(tds[0].select_one("img"), url))
                        | {"src_genre": norm(g.get_text()) if g else None,
                           "_text": norm(tds[1].get_text(" "))[:600]})
     return out
@@ -322,7 +328,8 @@ def utero():
             pm = re.search(r"ADV\s*/\s*DOOR\s*\n+\s*([^\n]+)", text, re.I)
             out.append(event("UTERO 公式", d, a.get_text(strip=True), venue=V["utero"],
                              artist=norm(cm.group(1)) if cm else None, open_=o, start=st,
-                             price=norm(pm.group(1)) if pm else None, url=a["href"])
+                             price=norm(pm.group(1)) if pm else None, url=a["href"],
+                             image=pick_img(art.select_one(".post-thumbnail img")))
                        | {"_text": norm(text)[:600]})
         if future == 0:
             break
@@ -348,7 +355,8 @@ def livlabo():
                          ttl.get_text(strip=True), venue=V["liv-labo"],
                          artist=norm(cm.group(1)) if cm else None,
                          open_=mm.group(1) if mm else None, start=mm.group(2) if mm else None,
-                         price=norm(pm.group(1)) if pm else None, url=a["href"])
+                         price=norm(pm.group(1)) if pm else None, url=a["href"],
+                         image=pick_img(a.select_one(".live-list__image img")))
                    | {"_text": norm(cap_t)[:600]})
     return out
 
@@ -373,7 +381,8 @@ def kokura_fuse():
             o, st = open_start(tm.get_text() if tm else "")
             out.append(event("小倉FUSE 公式", d, h2.get_text(" ", strip=True), venue=V["kokura-fuse"],
                              artist=norm(cast.get_text(" ")) if cast else None, open_=o, start=st,
-                             price=norm(pr.get_text(" ")) if pr else None, url=a["href"] if a else url))
+                             price=norm(pr.get_text(" ")) if pr else None, url=a["href"] if a else url,
+                             image=pick_img(it.select_one(".event__flyer img"))))
     return out
 
 
@@ -390,9 +399,11 @@ def unitedlab():
             continue
         title = re.sub(r"\s*(開催決定|開催)$", "", norm(h3.get_text()))
         ex = card.select_one(".card__excerpt")
+        inner = card.find_parent(class_="card__inner") or card.parent
         out.append(event("UNITEDLAB 公式", datetime.strptime(t["datetime"][:10], "%Y-%m-%d").date(), title,
                          venue=V["unitedlab"],
-                         url=("https://unitedlab.live" + a["href"]) if a and a["href"].startswith("/") else (a["href"] if a else None))
+                         url=("https://unitedlab.live" + a["href"]) if a and a["href"].startswith("/") else (a["href"] if a else None),
+                         image=pick_img(inner.select_one(".card__visual img"), "https://unitedlab.live/"))
                    | {"_text": norm(ex.get_text()) if ex else ""})
     return out
 
@@ -421,6 +432,7 @@ def himitsu():
         out.append(event("LIVE HOUSE 秘密 公式", date(int(m.group(1)), int(m.group(2)), int(m.group(3))),
                          title, venue=V["himitsu"], open_=o, start=st,
                          price=pm.group(1) if pm else None, url="https://live-himitsu.com/",
+                         image=pick_img(post.select_one("img")),
                          ticket_links=[{"label": "チケット", "url": link["href"]}] if link else []))
     return out
 
@@ -443,8 +455,10 @@ def civic_hall():
             d = date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m.group(1) else infer_year(int(m.group(2)), int(m.group(3)))
             cat = it.select_one(".category")
             o, st = open_start(when)
+            th = it.find_previous_sibling(class_="event-thumbnail")
             out.append(event("福岡市民ホール 公式", d, h2.get_text(strip=True), venue=V["civic-hall"],
-                             venue_raw=info.get("開催場所"), open_=o, start=st, url=h2["href"])
+                             venue_raw=info.get("開催場所"), open_=o, start=st, url=h2["href"],
+                             image=pick_img(th.select_one("img") if th else None))
                        | {"genre": norm(cat.get_text()) if cat else None})
         if not s.select_one(f"a[href*='paged={page + 1}']"):
             break
@@ -505,9 +519,45 @@ def acros():
                              h2.get_text(" ", strip=True), venue=V["acros"],
                              venue_raw="アクロス福岡 " + norm(hall.get_text(" ")).split(" ")[-1] if hall else None,
                              start=re.search(r"\)\s*(\d{1,2}:\d{2})", tt) and re.search(r"\)\s*(\d{1,2}:\d{2})", tt).group(1),
-                             url="https://www.acros.or.jp/events/" + a["href"].lstrip("./")))
+                             url="https://www.acros.or.jp/events/" + a["href"].lstrip("./"),
+                             image=pick_img(li.select_one("img"), "https://www.acros.or.jp/events/")))
         if not s.select_one(f"a[href='./?&page={page + 1}']"):
             break
+    return out
+
+
+# ---------------------------------------------------------------- 手で渡されるデータ
+MANUAL = os.path.join(os.path.dirname(__file__), "..", "manual")
+
+
+def rooms_manual():
+    """ROOMS：公式サイトに自動ではつながらないので、運用側が渡すデータ（manual/rooms.json）を読む。
+
+    1件の形：{"date": "2026-12-05", "title": "...", "artist": "...", "open": "18:30",
+              "start": "19:00", "price": "...", "url": "公演詳細ページ", "image": "画像URL（任意）"}
+    """
+    with open(os.path.join(MANUAL, "rooms.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    out = []
+    for x in d.get("events", []):
+        try:
+            dt = datetime.strptime(str(x["date"])[:10], "%Y-%m-%d").date()
+        except (KeyError, ValueError):
+            continue
+        title = x.get("title") or x.get("artist")
+        if not title:
+            continue
+        url = x.get("url") if str(x.get("url") or "").startswith("https://www.saito-kikaku.co.jp/") else d.get("source_url")
+        other = x.get("venue")  # ROOMS 以外の会場で斉藤企画が扱う公演（ethnico など）
+        e = event("ROOMS 公式", dt, title, venue=None if other else V["rooms"],
+                  venue_raw=other, area="福岡市" if other else None, artist=x.get("artist"),
+                  open_=x.get("open"), start=x.get("start"), price=x.get("price"),
+                  status=x.get("status"), url=url, image=x.get("image"))
+        if other:
+            e["venue_id"] = match_venue(other)["id"] if match_venue(other) else None
+        if x.get("other_type"):
+            e["force_other"] = x["other_type"]  # 渡された人が音楽以外と分かっているもの
+        out.append(e)
     return out
 
 
@@ -561,7 +611,8 @@ def bea():
                 artist=norm(re.split(r"<br\s*/?>", art.get("art") or "")[0]), open_=lv.get("open") or None, start=lv.get("start") or None,
                 price=norm(re.sub(r"<[^>]+>", " ", lv.get("price") or "")), status=status,
                 url=f"https://www.bea-net.com/liveinformation/artist/{art['pid']}.html",
-                ticket_links=links, contact="BEA"))
+                ticket_links=links, contact="BEA",
+                image=("https://www.bea-net.com/liveinformation/artist/images/" + art["main1_image"]) if art.get("main1_image") else None))
     return out
 
 
@@ -593,7 +644,8 @@ def kyodo_west():
                              venue=v, venue_raw=place.get_text(strip=True), artist=title.get_text(strip=True),
                              open_=o, start=st, status=status,
                              url=("https://www.kyodo-west.co.jp/" + href) if href else "https://www.kyodo-west.co.jp/schedule.php",
-                             contact="キョードー西日本"))
+                             contact="キョードー西日本",
+                             image=pick_img(dd.select_one("img[src*='images/artist']"), "https://www.kyodo-west.co.jp/")))
     return out
 
 
@@ -614,6 +666,7 @@ SOURCES = [
     ("livlabo", "LIV LABO 公式", livlabo, "会場"),
     ("kokura-fuse", "小倉FUSE 公式", kokura_fuse, "会場"),
     ("unitedlab", "UNITEDLAB 公式", unitedlab, "会場"),
+    ("rooms", "ROOMS 公式（月1回の手動取り込み）", rooms_manual, "会場"),
     ("civic-hall", "福岡市民ホール 公式", civic_hall, "会場"),
     ("sunpalace", "福岡サンパレス 公式", sunpalace, "会場"),
     ("acros", "アクロス福岡 公式", acros, "会場"),
