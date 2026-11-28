@@ -1,0 +1,383 @@
+"""情報源ごとの取得処理。
+
+各関数は event() の list を返す。サイトの作りが変わって何も取れないときは
+例外を投げずに空を返すことがあるので、件数は build.py 側で監視する。
+"""
+import json
+import re
+from datetime import date, datetime
+
+from bs4 import BeautifulSoup
+
+from common import (event, fetch, infer_year, match_venue, months_ahead, norm,
+                    open_start)
+from venues import VENUES
+
+V = {v["id"]: v for v in VENUES}
+MONTHS = 6  # 何か月先まで取るか
+
+
+def soup(s):
+    return BeautifulSoup(s, "lxml")
+
+
+# ---------------------------------------------------------------- 会場公式
+def zepp():
+    out = []
+    for y, m in months_ahead(MONTHS):
+        s = soup(fetch(f"https://www.zepp.co.jp/hall/fukuoka/schedule/?_y={y}&_m={m}"))
+        for a in s.select("a.sch-content"):
+            yy = a.select_one(".sch-content-date__year")
+            md = a.select_one(".sch-content-date__month")
+            if not (yy and md):
+                continue
+            mo, d = md.get_text(strip=True).split(".")
+            perf = a.select_one(".sch-content-text__performer")
+            ttl = a.select_one(".sch-content-text__ttl")
+            o = a.select_one(".sch-content-text-date__open")
+            st = a.select_one(".sch-content-text-date__start")
+            desc = a.select_one(".sch-content-text__desc")
+            price = None
+            if desc:
+                pt = norm(desc.get_text(" ", strip=True))
+                mm = re.search(r"\[PRICE\](.*?)(\[お問合せ\]|$)", pt)
+                price = mm.group(1).strip() if mm else None
+            contact = a.select_one(".sch-content-contact")
+            out.append(event(
+                "Zepp Fukuoka 公式", date(int(yy.get_text()), int(mo), int(d)),
+                ttl.get_text(strip=True) if ttl else perf.get_text(strip=True),
+                venue=V["zepp-fukuoka"], artist=perf.get_text(strip=True) if perf else None,
+                open_=o.get_text(strip=True) if o else None, start=st.get_text(strip=True) if st else None,
+                price=price, status="SOLD OUT" if price and "SOLD OUT" in price else None,
+                url=a.get("href"),
+                contact=contact.get_text(" ", strip=True).replace("[お問合せ]", "") if contact else None))
+    return out
+
+
+def _drum(cgi, venue_id, label):
+    out = []
+    for y, m in months_ahead(MONTHS):
+        url = f"https://www.live-drum.com/{cgi}"
+        s = soup(fetch(url, data={"action": "move", "year": y, "month": m}, encoding="cp932"))
+        for a in s.find_all("a", attrs={"name": re.compile(r"^\d+$")}):
+            tbl = a.find_next("table")
+            if not tbl:
+                continue
+            head = tbl.find("b")
+            if not head:
+                continue
+            dm = re.search(r"(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日", head.get_text())
+            if not dm:
+                continue
+            # 見出しセル：「■日付」の後ろに アーティスト<br>タイトル
+            cell = head.find_parent("td")
+            lines = [norm(x) for x in cell.get_text("\n").split("\n")]
+            lines = [x for x in lines if x and "■" not in x and not re.search(r"\d{4}年", x)]
+            artist = lines[0] if lines else ""
+            title = lines[1] if len(lines) > 1 else artist
+            body_td = cell.find_parent("tr").find_next_sibling("tr")
+            body = body_td.get_text("\n") if body_td else ""
+            o, st = open_start(body)
+            pm = re.search(r"(前売[^\n]*)", body)
+            inq = re.search(r"問\)\s*\n?\s*([^\n]+)", body)
+            out.append(event(
+                label, date(int(dm.group(1)), int(dm.group(2)), int(dm.group(3))), title,
+                venue=V[venue_id], artist=artist, open_=o, start=st,
+                price=norm(pm.group(1)) if pm else None,
+                url=f"{url}#{a['name']}", contact=inq.group(1) if inq else None))
+    return out
+
+
+def drum_logos():
+    return _drum("sche_logos.cgi", "drum-logos", "DRUM LOGOS 公式")
+
+
+def drum_be1():
+    return _drum("sche_b1.cgi", "drum-be1", "DRUM Be-1 公式")
+
+
+def drum_son():
+    return _drum("sche_son.cgi", "drum-son", "DRUM SON 公式")
+
+
+def beat_station():
+    """公式が配っている iCal（カレンダー購読用）＋トップページの開場・開演時刻。"""
+    ics = fetch("https://beats.stars.ne.jp/?ical=1&eventDisplay=list")
+    times = {}
+    top = soup(fetch("https://beats.stars.ne.jp/"))
+    for art in top.select("article.tribe_events"):
+        y, m, d = (art.select_one(f".date-{c}") for c in "ymd")
+        a = art.select_one(".entry-title a")
+        if not (y and m and d and a):
+            continue
+        k = (f"{y.get_text(strip=True)}-{int(m.get_text(strip=True).rstrip('/')):02d}-{int(d.get_text(strip=True)):02d}", a["href"].rstrip("/"))
+        info = {norm(b.dt.get_text()): norm(b.dd.get_text(" ")) for b in art.select(".bundle") if b.dt and b.dd}
+        os_ = info.get("OPEN / START", "")
+        mm = re.match(r"([\d:]+)\s*/\s*([\d:]+)", os_)
+        times[k] = (mm.group(1) if mm else None, mm.group(2) if mm else None, info.get("ADV / DOOR"))
+    out = []
+    unfolded = re.sub(r"\r?\n[ \t]", "", ics)
+    for blk in unfolded.split("BEGIN:VEVENT")[1:]:
+        f = {}
+        for line in blk.splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                f[k.split(";")[0]] = v.replace("\\,", ",").replace("\\n", "\n").strip()
+        ds = f.get("DTSTART", "")[:8]
+        if len(ds) != 8:
+            continue
+        d = date(int(ds[:4]), int(ds[4:6]), int(ds[6:8]))
+        title = norm(f.get("SUMMARY", ""))
+        o, st, price = times.get((d.isoformat(), (f.get("URL") or "").rstrip("/")), (None, None, None))
+        out.append(event("BEAT STATION 公式", d, title, venue=V["beat-station"],
+                         open_=o, start=st, price=price, url=f.get("URL")))
+    return out
+
+
+def queblick():
+    out = []
+    seen = set()
+    for y, m in months_ahead(MONTHS):
+        url = f"https://queblick.com/schedule/{y}/{m:02d}/"
+        try:
+            s = soup(fetch(url))
+        except Exception:  # noqa: BLE001  まだ公開されていない月は404になる
+            continue
+        items = s.select("a[href*='/schedule/']")
+        got = 0
+        for a in items:
+            dt = a.select_one(".event-date .date-text")
+            ttl = a.select_one(".event-title .Bcont")
+            if not (dt and ttl) or a["href"] in seen:
+                continue
+            seen.add(a["href"])
+            got += 1
+            mo, d = [int(x) for x in dt.get_text(strip=True).split("/")]
+            fields = {}
+            for dl in a.select("dl.Bbox"):
+                t, c = dl.select_one(".Bttl"), dl.select_one(".Bcont")
+                if t and c:
+                    fields[norm(t.get_text()).rstrip(":")] = norm(c.get_text(" "))
+            price = " / ".join(f"{k} {fields[k]}" for k in ("ADV", "DOOR") if k in fields) or None
+            out.append(event("Queblick 公式", date(y if mo >= m else y + 1, mo, d), ttl.get_text(strip=True),
+                             venue=V["queblick"], artist=fields.get("ACT"),
+                             open_=fields.get("OPEN"), start=fields.get("START"),
+                             price=price, url=a["href"]))
+    return out
+
+
+def himitsu():
+    s = soup(fetch("https://live-himitsu.com/"))
+    out = []
+    for post in s.select("div.post"):
+        h2 = post.select_one("h2.post-title")
+        if not h2:
+            continue
+        m = re.search(r"(\d{4})\.(\d{1,2})\.(\d{1,2})", h2.get_text())
+        if not m:
+            continue
+        body = post.select_one(".post-content-content")
+        if not body:
+            continue
+        lines = [norm(x) for x in body.get_text("\n").split("\n") if norm(x)]
+        if not lines:
+            continue
+        title = lines[0]
+        text = "\n".join(lines)
+        o, st = open_start(text)
+        pm = re.search(r"((?:料金|前売|予約|ticket|チャージ)[^\n]*)", text, re.I)
+        link = post.select_one("a[href*='livepocket'], a[href*='eplus'], a[href*='l-tike'], a[href*='pia.jp']")
+        out.append(event("LIVE HOUSE 秘密 公式", date(int(m.group(1)), int(m.group(2)), int(m.group(3))),
+                         title, venue=V["himitsu"], open_=o, start=st,
+                         price=pm.group(1) if pm else None, url="https://live-himitsu.com/",
+                         ticket_links=[{"label": "チケット", "url": link["href"]}] if link else []))
+    return out
+
+
+def civic_hall():
+    out = []
+    for page in range(1, 12):
+        url = "https://www.fukuoka-civic-hall.jp/event/" + (f"?paged={page}" if page > 1 else "")
+        s = soup(fetch(url))
+        items = s.select("div.event-excerpt")
+        if not items:
+            break
+        for it in items:
+            h2 = it.select_one("h2 a")
+            info = {norm(dl.dt.get_text()): norm(dl.dd.get_text(" ")) for dl in it.select("dl") if dl.dt and dl.dd}
+            when = info.get("開催日時", "")
+            m = re.search(r"(?:(\d{4})年)?\s*(\d{1,2})月(\d{1,2})日", when)
+            if not (h2 and m):
+                continue
+            d = date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m.group(1) else infer_year(int(m.group(2)), int(m.group(3)))
+            cat = it.select_one(".category")
+            o, st = open_start(when)
+            out.append(event("福岡市民ホール 公式", d, h2.get_text(strip=True), venue=V["civic-hall"],
+                             venue_raw=info.get("開催場所"), open_=o, start=st, url=h2["href"])
+                       | {"genre": norm(cat.get_text()) if cat else None})
+        if not s.select_one(f"a[href*='paged={page + 1}']"):
+            break
+    return out
+
+
+def sunpalace():
+    out = []
+    for y, m in months_ahead(MONTHS):
+        s = soup(fetch(f"https://www.f-sunpalace.com/hall/?ym={y}-{m:02d}"))
+        cur = s.select_one(".thisMonth")
+        if cur and f"{y}年" not in cur.get_text():
+            continue
+        for li in s.select("ul.schedule_table > li"):
+            dd = li.select_one(".date .en")
+            name = li.select_one(".name")
+            if not (dd and name and norm(name.get_text())):
+                continue
+            ven = li.select_one(".venue")
+            o = li.select_one(".opening")
+            st = li.select_one(".starting")
+            contact = norm(ven.get_text(" ")) if ven else None
+            a = ven.select_one("a") if ven else None
+            out.append(event("福岡サンパレス 公式", date(y, m, int(dd.get_text())), name.get_text(" ", strip=True),
+                             venue=V["sunpalace"], artist=name.get_text(" ", strip=True),
+                             open_=open_start("開場" + o.get_text())[0] if o else None,
+                             start=open_start("開演" + st.get_text())[1] if st else None,
+                             url="https://www.f-sunpalace.com/hall/#schedule",
+                             contact=contact)
+                       | ({"promoter_url": a["href"]} if a else {}))
+    return out
+
+
+def acros():
+    out = []
+    for page in range(1, 16):
+        s = soup(fetch(f"https://www.acros.or.jp/events/?&page={page}"))
+        lis = s.select("ul#event_list > li")
+        if not lis:
+            break
+        for li in lis:
+            a = li.select_one("a[href]")
+            t = li.select_one("time")
+            h2 = li.select_one("h2")
+            labels = [norm(x.get_text()) for x in li.select(".label")]
+            if not (a and t and h2):
+                continue
+            if "コンサート" not in labels or not any("ホール" in x for x in labels):
+                continue
+            tt = norm(t.get_text())
+            if "～" in tt.split(")")[0] or "〜" in tt.split(")")[0]:
+                continue  # 期間もの（展示など）は除外
+            m = re.search(r"(\d{4})年(\d{1,2})月(\d{1,2})日", tt)
+            if not m:
+                continue
+            hall = li.select_one(".small")
+            out.append(event("アクロス福岡 公式", date(int(m.group(1)), int(m.group(2)), int(m.group(3))),
+                             h2.get_text(" ", strip=True), venue=V["acros"],
+                             venue_raw="アクロス福岡 " + norm(hall.get_text(" ")).split(" ")[-1] if hall else None,
+                             start=re.search(r"\)\s*(\d{1,2}:\d{2})", tt) and re.search(r"\)\s*(\d{1,2}:\d{2})", tt).group(1),
+                             url="https://www.acros.or.jp/events/" + a["href"].lstrip("./")))
+        if not s.select_one(f"a[href='./?&page={page + 1}']"):
+            break
+    return out
+
+
+# ---------------------------------------------------------------- プロモーター
+FUKUOKA_PP = ("福岡", "北九州", "久留米")
+
+
+def _bea_title(art):
+    name = norm(re.sub(r"<br\s*/?>", " ", art.get("art") or ""))
+    tour = norm(re.sub(r"<br\s*/?>", " ", art.get("tour") or ""))
+    if tour and not tour.startswith(name.split(" ")[0]):
+        return f"{name} {tour}"
+    return tour or name
+
+
+def bea():
+    """BEA（九州のプロモーター）が自サイト表示用に置いている公演データ。"""
+    data = json.loads(fetch("https://www.bea-net.com/js/artist.json").lstrip("﻿"))
+    out = []
+    for art in data:
+        lives = art.get("liveinfo") or []
+        if isinstance(lives, dict):
+            lives = list(lives.values())
+        for lv in lives:
+            if not isinstance(lv, dict) or not lv.get("date"):
+                continue
+            pp = lv.get("pp") or ""
+            v = match_venue(lv.get("place", ""))
+            if not v and not any(p in pp for p in FUKUOKA_PP):
+                continue
+            if v is None and not any(p in pp for p in FUKUOKA_PP):
+                continue
+            try:
+                d = datetime.strptime(lv["date"], "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            links = []
+            for key_, label in (("lhow", "ローソンチケット"), ("phow", "チケットぴあ"), ("eplus", "イープラス")):
+                m = re.search(r'href="([^"]+)"', lv.get(key_) or "")
+                if m:
+                    links.append({"label": label, "url": m.group(1)})
+            status = None
+            g = norm(re.sub(r"<[^>]+>", " ", lv.get("gene") or ""))
+            if "SOLD OUT" in g.upper() and "発売中" not in g:
+                status = "SOLD OUT"
+            if "中止" in (lv.get("now") or "") + (lv.get("note") or ""):
+                status = "中止"
+            out.append(event(
+                "BEA", d, _bea_title(art),
+                venue=v, venue_raw=lv.get("place"), area=None if v else ("北九州市" if "北九州" in pp else "県内その他"),
+                artist=norm(re.split(r"<br\s*/?>", art.get("art") or "")[0]), open_=lv.get("open") or None, start=lv.get("start") or None,
+                price=norm(re.sub(r"<[^>]+>", " ", lv.get("price") or "")), status=status,
+                url=f"https://www.bea-net.com/liveinformation/artist/{art['pid']}.html",
+                ticket_links=links, contact="BEA"))
+    return out
+
+
+def kyodo_west():
+    out = []
+    today = date.today()
+    for y, m in months_ahead(MONTHS + 1):
+        s = soup(fetch(f"https://www.kyodo-west.co.jp/schedule.php?type=L&m={m}", encoding="cp932"))
+        for dd in s.select("dd._big_image"):
+            dt = dd.find_previous_sibling("dt")
+            place = dd.select_one(".place")
+            title = dd.select_one(".title")
+            if not (dt and place and title):
+                continue
+            v = match_venue(place.get_text())
+            if not v:
+                continue  # 会場リストにない（＝県外など）は載せない
+            day = int(re.match(r"\d+", dt.get_text(strip=True)).group())
+            yy = y if (y, m) >= (today.year, today.month) else y + 1
+            o, st = open_start(dd.select_one(".opening").get_text() if dd.select_one(".opening") else "")
+            rel = norm(dd.select_one(".release").get_text(" ")) if dd.select_one(".release") else ""
+            img = dd.select_one(".release img")
+            if img and img.get("alt"):
+                rel = (rel + " " + img["alt"]).strip()
+            a = dd.select_one("a[href]")
+            href = a["href"] if a and "artist_page" in a.get("href", "") else None
+            status = "中止" if "中止" in rel else ("SOLD OUT" if "SOLD OUT" in rel.upper() else (rel or None))
+            out.append(event("キョードー西日本", date(yy, m, day), title.get_text(strip=True),
+                             venue=v, venue_raw=place.get_text(strip=True), artist=title.get_text(strip=True),
+                             open_=o, start=st, status=status,
+                             url=("https://www.kyodo-west.co.jp/" + href) if href else "https://www.kyodo-west.co.jp/schedule.php",
+                             contact="キョードー西日本"))
+    return out
+
+
+SOURCES = [
+    # (id, 表示名, 関数, 種類)
+    ("zepp", "Zepp Fukuoka 公式", zepp, "会場"),
+    ("drum-logos", "DRUM LOGOS 公式", drum_logos, "会場"),
+    ("drum-be1", "DRUM Be-1 公式", drum_be1, "会場"),
+    ("drum-son", "DRUM SON 公式", drum_son, "会場"),
+    ("beat-station", "BEAT STATION 公式", beat_station, "会場"),
+    ("queblick", "Queblick 公式", queblick, "会場"),
+    ("himitsu", "LIVE HOUSE 秘密 公式", himitsu, "会場"),
+    ("civic-hall", "福岡市民ホール 公式", civic_hall, "会場"),
+    ("sunpalace", "福岡サンパレス 公式", sunpalace, "会場"),
+    ("acros", "アクロス福岡 公式", acros, "会場"),
+    ("bea", "BEA（プロモーター）", bea, "プロモーター"),
+    ("kyodo-west", "キョードー西日本（プロモーター）", kyodo_west, "プロモーター"),
+]
