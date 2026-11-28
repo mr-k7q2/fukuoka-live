@@ -26,7 +26,7 @@ RAW = os.path.join(ROOT, "state", "raw")
 JST = timezone(timedelta(hours=9))
 
 # 公演ではないもの（貸切・工事など）
-NOT_EVENT = re.compile(r"^(private|貸切|非公開|休館|休業)$|館内改修|改修工事|保守点検|出展者募集|作家募集", re.I)
+NOT_EVENT = re.compile(r"^(private|貸切|非公開|休館|休業|関係者イベント)$|館内改修|改修工事|保守点検|出展者募集|作家募集", re.I)
 # 一般向けの公演ではないもの（式典・試験・展示など）。落語や演劇などは「それ以外」として残す
 NOT_SHOW = re.compile(r"説明会|試験|入学式|卒業式|式典|展示会|物産展|研修会|総会")
 PRIORITY = {"会場": 0, "プロモーター": 1}
