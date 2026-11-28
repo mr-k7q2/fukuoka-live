@@ -1,145 +1,207 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
 <title>福岡ライブ情報</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="福岡県内のライブハウス・ホールの公演を、会場とプロモーターの公式サイトから集めて日付順に並べています。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap">
 <style>
-/* レイアウト：上に絞り込み、下に日付ごとの公演リスト（チケット半券のような行） */
+/*
+  デザイン方針：音楽フェスのフライヤー。
+  - 1か所だけ大胆に：黄色の帯に、刷りズレ風（ピンクと水色のずれ）の極太ロゴ。
+  - 日付は曜日ごとに色を変えたバッジ。土曜は青、日曜・祝日は赤で、塗りつぶして一目で分かる。
+  - 公演はステッカーのような白いカード（濃い紫の太枠＋ずらした影）。ジャンルは色チップ。
+  - 一枚の明るい見た目に固定（ダークモードは作らない）。
+*/
 :root {
-  --bg: #f3f2f7; --surface: #ffffff; --ink: #1d1a2b; --muted: #6b6780; --line: #dcd9e6;
-  --accent: #b3264f; --accent-ink: #ffffff; --chip: #ebe8f3;
-  --ok: #2f7d4f; --warn: #a8611a; --bad: #b3264f;
-  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #14121c; --surface: #1d1a29; --ink: #eceaf4; --muted: #a29eb6; --line: #312d42;
-    --accent: #ff6f95; --accent-ink: #1a0b12; --chip: #2a2639;
-    --ok: #6fcf97; --warn: #f2b45a; --bad: #ff6f95; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #14121c; --surface: #1d1a29; --ink: #eceaf4; --muted: #a29eb6; --line: #312d42;
-  --accent: #ff6f95; --accent-ink: #1a0b12; --chip: #2a2639;
-  --ok: #6fcf97; --warn: #f2b45a; --bad: #ff6f95; color-scheme: dark;
+  color-scheme: light;
+  --ink: #1b1340;        /* 文字・枠：濃い紫 */
+  --paper: #f4f0ff;      /* 下地：うすいライラック */
+  --card: #ffffff;
+  --yellow: #ffe500;
+  --pink: #ff2d87;
+  --cyan: #00b8f5;
+  --grape: #7a3cff;
+  --muted: #5d5683;
+  /* 曜日の色 */
+  --mon: #ffb800; --tue: #ff7a1a; --wed: #10c79c; --thu: #86d000; --fri: #9b5cff; --sat: #1e74ff; --sun: #ff2d55;
+  --font: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  --line: 2.5px solid var(--ink);
+  --pop: 4px 4px 0 var(--ink);
 }
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
-.wrap { max-width: 920px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
-header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; justify-content: space-between; }
-h1 { font-size: 1.6rem; font-weight: 900; letter-spacing: .02em; margin: 0; text-wrap: balance; }
-h1 span { color: var(--accent); }
-.updated { color: var(--muted); font-size: .85rem; }
-.updated b { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+.wrap { max-width: 880px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 
-.filters { margin-top: 16px; display: grid; gap: 10px; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
-.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.chip:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-select, input[type="search"] { font: inherit; font-size: .9rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+/* ---- ロゴの帯 ---- */
+.hero { background: var(--yellow); border-bottom: var(--line); padding-top: calc(env(safe-area-inset-top, 0px) + 18px); padding-bottom: 18px; }
+.hero .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 20px; }
+.logo { margin: 0; font-weight: 900; font-size: clamp(2.1rem, 8vw, 3.6rem); line-height: 1.02; letter-spacing: -.01em; text-shadow: 3px 3px 0 var(--pink), -2px -2px 0 var(--cyan); }
+.logo small { display: block; font-size: .36em; letter-spacing: .02em; text-shadow: none; font-weight: 900; margin-bottom: 4px; }
+.stamp { font-weight: 700; font-size: .82rem; background: var(--card); border: var(--line); border-radius: 999px; padding: 4px 12px; box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
+.stamp b { color: var(--pink); font-weight: 900; }
+
+/* ---- 絞り込み ---- */
+.filters { margin-top: 18px; background: var(--card); border: var(--line); border-radius: 18px; box-shadow: var(--pop); padding: 14px; display: grid; gap: 10px; }
+.frow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fname { font-weight: 900; font-size: .8rem; min-width: 2.8em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.chip { font: inherit; font-weight: 700; font-size: .84rem; color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--yellow); }
+select, input[type="search"] { font: inherit; font-weight: 700; font-size: .9rem; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 7px 10px; min-width: 0; width: 0; }
+select { flex: 1 1 200px; }
 input[type="search"] { flex: 1 1 220px; }
-select { flex: 1 1 200px; max-width: 100%; width: 0; }
-input[type="search"] { width: 0; }
-.label { font-size: .75rem; color: var(--muted); letter-spacing: .08em; min-width: 3.5em; }
-.count { color: var(--muted); font-size: .85rem; margin: 14px 0 4px; }
-.count b { color: var(--ink); font-family: var(--font-mono); }
-.reset { background: none; border: none; color: var(--accent); font: inherit; font-size: .85rem; cursor: pointer; padding: 0; text-decoration: underline; }
+input::placeholder { color: var(--muted); font-weight: 400; }
 
-.day { margin-top: 18px; }
-.day h2 { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--bg); margin: 0; padding: 8px 0 6px; font-size: 1rem; display: flex; gap: 10px; align-items: baseline; border-bottom: 2px solid var(--ink); }
-.day h2 .d { font-family: var(--font-mono); font-size: 1.15rem; font-weight: 700; }
-.day h2 .w { font-weight: 700; }
-.day h2 .w.sat { color: #3b6fd6; } .day h2 .w.sun { color: var(--bad); }
-.day h2 .n { margin-left: auto; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.count { margin: 18px 0 0; font-weight: 700; }
+.count b { font-size: 1.5rem; font-weight: 900; color: var(--pink); margin-right: 2px; }
+.clear { font: inherit; font-weight: 700; font-size: .85rem; color: var(--grape); background: none; border: none; text-decoration: underline; cursor: pointer; padding: 0 0 0 8px; }
 
-.ev { display: grid; grid-template-columns: 4.6em 1fr; gap: 0 14px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
-.time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
-.time .st { font-size: 1.05rem; font-weight: 700; display: block; }
-.time .op { font-size: .72rem; color: var(--muted); display: block; }
+/* ---- 日付の区切り ---- */
+.day { margin-top: 26px; content-visibility: auto; contain-intrinsic-size: auto 600px; }
+.dayhead { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 3; display: flex; align-items: center; gap: 12px; padding: 8px 0; background: var(--paper); }
+.badge { --c: var(--mon); display: inline-flex; align-items: baseline; gap: 6px; background: var(--c); border: var(--line); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); padding: 2px 12px 4px; font-weight: 900; line-height: 1.2; }
+.badge .md { font-size: 1.55rem; letter-spacing: -.02em; }
+.badge .wd { display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--card); border: 2px solid var(--ink); font-size: .85rem; transform: translateY(-2px); }
+.badge.w1 { --c: var(--mon); } .badge.w2 { --c: var(--tue); } .badge.w3 { --c: var(--wed); } .badge.w4 { --c: var(--thu); }
+.badge.w5 { --c: var(--fri); color: #fff; } .badge.w6 { --c: var(--sat); color: #fff; } .badge.w0, .badge.hol { --c: var(--sun); color: #fff; }
+.badge.w5 .wd, .badge.w6 .wd, .badge.w0 .wd, .badge.hol .wd { color: var(--ink); }
+.holname { font-weight: 900; font-size: .78rem; color: var(--sun); }
+.daycount { margin-left: auto; font-weight: 700; font-size: .82rem; color: var(--muted); }
+
+/* ---- 公演カード ---- */
+.evs { display: grid; gap: 12px; margin-top: 6px; }
+.ev { display: grid; grid-template-columns: 4.4em 1fr; gap: 0 14px; background: var(--card); border: var(--line); border-radius: 16px; box-shadow: var(--pop); padding: 12px 14px; }
+.time { text-align: center; border-right: 2px dashed var(--ink); padding-right: 12px; font-variant-numeric: tabular-nums; }
+.time .st { display: block; font-weight: 900; font-size: 1.2rem; line-height: 1.2; }
+.time .op { display: block; white-space: nowrap; font-size: .68rem; font-weight: 700; color: var(--muted); }
 .main { min-width: 0; }
-.artist { font-weight: 700; font-size: 1.02rem; overflow-wrap: anywhere; }
-.title { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
-.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: .85rem; align-items: center; }
-.venue { font-weight: 500; }
-.venue::before { content: "@ "; color: var(--muted); }
-.area { font-size: .72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
-.pill { font-size: .72rem; font-weight: 700; border-radius: 4px; padding: 1px 6px; color: var(--accent-ink); }
-.pill.sold { background: var(--warn); } .pill.cancel { background: var(--bad); } .pill.other { background: var(--muted); }
-.price { color: var(--muted); font-size: .8rem; margin-top: 2px; overflow-wrap: anywhere; }
-.links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.links a { font-size: .78rem; color: var(--ink); text-decoration: none; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 2px 8px; }
-.links a:hover { border-color: var(--accent); color: var(--accent); }
-.links a.tk { border-color: var(--accent); color: var(--accent); }
+.artist { margin: 0; font-weight: 900; font-size: 1.08rem; line-height: 1.35; overflow-wrap: anywhere; }
+.title { margin: 2px 0 0; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.where { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-weight: 700; font-size: .9rem; }
+.where .pin { color: var(--pink); font-weight: 900; }
+.tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px; }
+.tag { font-size: .72rem; font-weight: 900; border-radius: 999px; padding: 1px 9px; border: 2px solid var(--ink); background: var(--card); }
+.tag.k-ライブハウス { background: var(--pink); color: #fff; }
+.tag.k-ホール { background: var(--grape); color: #fff; }
+.tag.k-アリーナ・ドーム { background: var(--ink); color: var(--yellow); }
+.tag.k-劇場 { background: var(--tue); }
+.tag.g-ツアー { background: var(--yellow); }
+.tag.g-対バン { background: var(--thu); }
+.tag.g-クラシック { background: #c9b6ff; }
+.tag.g-ジャズ { background: #ffcf8a; }
+.tag.g-アイドル { background: #ffb3d4; }
+.tag.g-ミュージカル { background: #9fe7ff; }
+.tag.g-クリスマス { background: #b9f0c7; }
+.tag.area { border-style: dashed; font-weight: 700; }
+.status { font-size: .72rem; font-weight: 900; border-radius: 6px; padding: 1px 8px; border: 2px solid var(--ink); }
+.status.sold { background: var(--ink); color: var(--yellow); }
+.status.cancel { background: var(--sun); color: #fff; text-decoration: none; }
+.ev.is-cancel .artist { text-decoration: line-through; text-decoration-thickness: 2px; }
+.price { margin-top: 4px; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.links { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.links a { font-size: .78rem; font-weight: 700; text-decoration: none; border: 2px solid var(--ink); border-radius: 10px; padding: 2px 10px; background: var(--paper); }
+.links a.tk { background: var(--cyan); }
+.links a:hover { background: var(--yellow); }
 
-.empty { padding: 40px 0; text-align: center; color: var(--muted); }
-.more { display: block; margin: 20px auto 0; }
-button.btn { font: inherit; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 18px; cursor: pointer; }
+/* 最初の表示だけ、上から順にぽんと出る（スタッガー） */
+.anim .ev { animation: pop .32s cubic-bezier(.2, .9, .3, 1.3) both; animation-delay: calc(var(--i, 0) * 35ms); }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .anim .ev { animation: none; } }
 
-details.src { margin-top: 36px; font-size: .85rem; color: var(--muted); }
-details.src summary { cursor: pointer; }
+.more { display: block; margin: 26px auto 0; font: inherit; font-weight: 900; font-size: 1rem; background: var(--yellow); color: var(--ink); border: var(--line); border-radius: 999px; box-shadow: var(--pop); padding: 10px 28px; cursor: pointer; }
+.more:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.empty { margin-top: 26px; background: var(--card); border: var(--line); border-radius: 16px; padding: 28px 16px; text-align: center; font-weight: 700; }
+
+/* ---- 取得元 ---- */
+.src { margin: 40px 0 0; background: var(--card); border: var(--line); border-radius: 16px; padding: 12px 14px; font-size: .85rem; }
+.src summary { font-weight: 900; cursor: pointer; }
 .srcs { overflow-x: auto; }
-.srcs table { border-collapse: collapse; margin-top: 8px; width: 100%; font-variant-numeric: tabular-nums; }
-.srcs td, .srcs th { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-.dot.ok { background: var(--ok); } .dot.ng { background: var(--bad); }
-.note { margin-top: 10px; line-height: 1.7; }
+.srcs table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.srcs td, .srcs th { text-align: left; padding: 4px 8px; border-bottom: 1px solid #ddd6f5; white-space: nowrap; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); margin-right: 6px; }
+.dot.ok { background: var(--wed); } .dot.ng { background: var(--sun); }
+.note { line-height: 1.8; margin: 10px 0 0; }
+footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-size: .78rem; color: var(--muted); }
 
-@media (max-width: 520px) {
-  h1 { font-size: 1.35rem; }
-  .ev { grid-template-columns: 3.9em 1fr; gap: 0 10px; }
-  .label { display: none; }
+@media (max-width: 560px) {
+  .filters { padding: 12px; border-radius: 16px; }
+  .frow { flex-wrap: nowrap; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; margin: -2px 0 -4px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  select { flex: 1 1 0; }
+  .hero { padding-bottom: 14px; }
+  .ev { grid-template-columns: 3.9em 1fr; gap: 0 10px; padding: 11px 12px; }
+  .time { padding-right: 8px; }
+  .time .st { font-size: 1.05rem; }
+  .badge .md { font-size: 1.35rem; }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1 class="logo"><small>福岡のライブ・コンサートを日付順に</small>福岡ライブ情報</h1>
+    <div class="stamp" id="updated">読み込み中</div>
+  </div>
+</header>
 
 <div class="wrap">
-  <header class="top">
-    <h1>福岡<span>ライブ</span>情報</h1>
-    <div class="updated" id="updated">読み込み中…</div>
-  </header>
-
   <section class="filters" aria-label="絞り込み">
-    <div class="row"><span class="label">地域</span><div class="chips" id="areas"></div></div>
-    <div class="row"><span class="label">種類</span><div class="chips" id="kinds"></div></div>
-    <div class="row">
-      <span class="label">会場</span>
+    <div class="frow"><span class="fname">地域</span><div class="chips" id="areas"></div></div>
+    <div class="frow"><span class="fname">種類</span><div class="chips" id="kinds"></div></div>
+    <div class="frow">
       <select id="venue" aria-label="会場"><option value="">すべての会場</option></select>
-    </div>
-    <div class="row">
-      <span class="label">検索</span>
-      <input type="search" id="q" placeholder="アーティスト名・公演名" aria-label="アーティスト名・公演名で検索">
       <select id="month" aria-label="月"><option value="">すべての月</option></select>
+    </div>
+    <div class="frow">
+      <input type="search" id="q" placeholder="アーティスト名・公演名で探す" aria-label="アーティスト名・公演名で探す">
     </div>
   </section>
 
   <p class="count" id="count"></p>
   <main id="list"></main>
-  <button class="btn more" id="more" hidden>もっと見る</button>
+  <button class="more" id="more" type="button" hidden>もっと見る</button>
 
-  <details class="src" id="src">
+  <details class="src">
     <summary>情報の取得元と更新状況</summary>
     <div class="srcs"><table id="srcTable"></table></div>
-    <p class="note">各会場・プロモーターの公式サイトに公開されている公演情報をまとめています。内容が変わることがあるので、行く前に必ず公式ページで確かめてください。会場の公式サイトと、プロモーター（BEA・キョードー西日本）の情報を同じ公演として1つにまとめています。</p>
+    <p class="note">各会場・プロモーターの公式サイトに公開されている公演情報を、毎朝自動で集めています。内容は変わることがあるので、行く前に必ず公式ページで確かめてください。同じ公演が複数のサイトに載っているときは1件にまとめ、会場公式の内容を優先しています。</p>
   </details>
+  <footer>福岡ライブ情報｜毎朝5時ごろ更新</footer>
 </div>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const WD = ["日", "月", "火", "水", "木", "金", "土"];
-  const PAGE = 120;
+  const PAGE = 100;
+  // 祝日（2026年11月〜2027年12月）
+  const HOLIDAYS = {
+    "2026-11-03": "文化の日", "2026-11-23": "勤労感謝の日",
+    "2027-01-01": "元日", "2027-01-11": "成人の日", "2027-02-11": "建国記念の日", "2027-02-23": "天皇誕生日",
+    "2027-03-21": "春分の日", "2027-03-22": "振替休日", "2027-04-29": "昭和の日", "2027-05-03": "憲法記念日",
+    "2027-05-04": "みどりの日", "2027-05-05": "こどもの日", "2027-07-19": "海の日", "2027-08-11": "山の日",
+    "2027-09-20": "敬老の日", "2027-09-23": "秋分の日", "2027-10-11": "スポーツの日", "2027-11-03": "文化の日",
+    "2027-11-23": "勤労感謝の日",
+  };
+  const KINDS = ["ライブハウス", "ホール", "アリーナ・ドーム", "劇場"];
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem("fl:" + k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem("fl:" + k, JSON.stringify(v)); } catch (e) { /* 保存できなくても動く */ } },
   };
   const st = Object.assign({ area: "", kind: "", venue: "", q: "", month: "" }, store.get("filters") || {});
-  let data = null, venues = {}, shown = PAGE;
+  let data = null, venues = {}, shown = PAGE, firstPaint = true;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => /^https?:\/\//.test(u || "") ? u : null;
+  const save = () => store.set("filters", st);
 
   function chipRow(el, values, key) {
     el.innerHTML = "";
@@ -147,7 +209,7 @@ details.src summary { cursor: pointer; }
       const b = document.createElement("button");
       b.className = "chip"; b.type = "button"; b.textContent = label;
       b.setAttribute("aria-pressed", String(st[key] === v));
-      b.addEventListener("click", () => { st[key] = v; if (key !== "venue") st.venue = ""; update(); });
+      b.addEventListener("click", () => { st[key] = v; st.venue = ""; update(); });
       el.appendChild(b);
     });
   }
@@ -156,8 +218,8 @@ details.src summary { cursor: pointer; }
     const sel = $("venue");
     sel.innerHTML = '<option value="">すべての会場</option>';
     for (const area of data.areas) {
-      const vs = data.venues.filter((v) => v.area === area && v.count > 0
-        && (!st.kind || v.kind === st.kind) && (!st.area || st.area === area));
+      if (st.area && st.area !== area) continue;
+      const vs = data.venues.filter((v) => v.area === area && v.count > 0 && (!st.kind || v.kind === st.kind));
       if (!vs.length) continue;
       const g = document.createElement("optgroup"); g.label = area;
       vs.sort((a, b) => b.count - a.count).forEach((v) => {
@@ -183,25 +245,30 @@ details.src summary { cursor: pointer; }
     });
   }
 
-  function pill(s) {
+  function statusTag(s) {
     if (!s) return "";
-    const cls = /中止|延期/.test(s) ? "cancel" : /SOLD/i.test(s) ? "sold" : "other";
-    if (cls === "other" && !/当日券|残りわずか/.test(s)) return "";
-    return `<span class="pill ${cls}">${esc(s)}</span>`;
+    if (/中止|延期/.test(s)) return `<span class="status cancel">${esc(s)}</span>`;
+    if (/SOLD/i.test(s)) return `<span class="status sold">SOLD OUT</span>`;
+    return "";
   }
 
-  function row(e) {
+  function card(e, i) {
     const v = venues[e.venue_key] || { name: e.venue_raw };
     const showTitle = e.artist && e.title && e.title !== e.artist;
+    const room = e.venue_raw && v.name && e.venue_raw !== v.name && e.venue_raw.includes(v.name.slice(0, 4)) ? e.venue_raw : v.name;
     const links = (e.links || []).map((l) => safeUrl(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : "").join("")
       + (e.ticket_links || []).map((l) => safeUrl(l.url) ? `<a class="tk" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : "").join("");
-    const room = e.venue_raw && v.name && e.venue_raw !== v.name && e.venue_raw.includes(v.name.slice(0, 4)) ? e.venue_raw : v.name;
-    return `<article class="ev">
-      <div class="time"><span class="st">${esc(e.start || "--:--")}</span>${e.open ? `<span class="op">開場 ${esc(e.open)}</span>` : ""}</div>
+    const tags = (v.kind && v.kind !== "その他" ? `<span class="tag k-${esc(v.kind)}">${esc(v.kind)}</span>` : "")
+      + (e.tags || []).map((t) => `<span class="tag g-${esc(t)}">${esc(t)}</span>`).join("")
+      + `<span class="tag area">${esc(v.area || e.area || "")}</span>`;
+    const cancel = /中止/.test(e.status || "");
+    return `<article class="ev${cancel ? " is-cancel" : ""}" style="--i:${Math.min(i, 12)}">
+      <div class="time"><span class="st">${esc(e.start || "--:--")}</span><span class="op">${e.open ? "開場 " + esc(e.open) : "開演"}</span></div>
       <div class="main">
-        <div class="artist">${esc(e.artist || e.title)}</div>
-        ${showTitle ? `<div class="title">${esc(e.title)}</div>` : ""}
-        <div class="meta"><span class="venue">${esc(room)}</span><span class="area">${esc(v.area || e.area || "")}</span>${pill(e.status)}</div>
+        <h3 class="artist">${esc(e.artist || e.title)}</h3>
+        ${showTitle ? `<p class="title">${esc(e.title)}</p>` : ""}
+        <div class="where"><span><span class="pin">@ </span>${esc(room)}</span>${statusTag(e.status)}</div>
+        <div class="tags">${tags}</div>
         ${e.price ? `<div class="price">${esc(e.price)}</div>` : ""}
         ${links ? `<div class="links">${links}</div>` : ""}
       </div>
@@ -210,40 +277,46 @@ details.src summary { cursor: pointer; }
 
   function render() {
     const evs = filtered();
-    $("count").innerHTML = `<b>${evs.length}</b> 公演`;
+    const list = $("list");
+    $("count").innerHTML = `<b>${evs.length}</b>公演` + (st.area || st.kind || st.venue || st.q || st.month ? `<button class="clear" id="clear" type="button">絞り込みを解除</button>` : "");
+    if ($("clear")) $("clear").addEventListener("click", clearAll);
     if (!evs.length) {
-      $("list").innerHTML = `<div class="empty">条件に合う公演がありません。<br><button class="reset" id="clear" type="button">絞り込みを解除</button></div>`;
-      $("clear").addEventListener("click", () => { Object.assign(st, { area: "", kind: "", venue: "", q: "", month: "" }); $("q").value = ""; update(); });
+      list.innerHTML = `<div class="empty">条件に合う公演がありません。<br>地域や会場の指定を外すと見つかるかもしれません。</div>`;
       $("more").hidden = true;
       return;
     }
-    const part = evs.slice(0, shown);
-    const byDay = new Map();
-    part.forEach((e) => { if (!byDay.has(e.date)) byDay.set(e.date, []); byDay.get(e.date).push(e); });
     const total = new Map();
     evs.forEach((e) => total.set(e.date, (total.get(e.date) || 0) + 1));
-    let html = "";
-    for (const [d, list] of byDay) {
+    const byDay = new Map();
+    evs.slice(0, shown).forEach((e) => { if (!byDay.has(e.date)) byDay.set(e.date, []); byDay.get(e.date).push(e); });
+    let html = "", n = 0;
+    for (const [d, items] of byDay) {
       const [y, m, dd] = d.split("-");
       const w = new Date(Date.UTC(+y, +m - 1, +dd)).getUTCDay();
-      html += `<section class="day"><h2><span class="d">${+m}/${+dd}</span><span class="w ${w === 6 ? "sat" : w === 0 ? "sun" : ""}">${WD[w]}</span><span class="n">${total.get(d)} 公演</span></h2>${list.map(row).join("")}</section>`;
+      const hol = HOLIDAYS[d];
+      html += `<section class="day" aria-label="${+m}月${+dd}日">
+        <div class="dayhead"><span class="badge w${w}${hol ? " hol" : ""}"><span class="md">${+m}/${+dd}</span><span class="wd">${hol ? "祝" : WD[w]}</span></span>${hol ? `<span class="holname">${esc(hol)}</span>` : ""}<span class="daycount">${total.get(d)}公演</span></div>
+        <div class="evs">${items.map((e) => card(e, n++)).join("")}</div>
+      </section>`;
     }
-    $("list").innerHTML = html;
+    list.classList.toggle("anim", firstPaint);
+    list.innerHTML = html;
+    firstPaint = false;
     $("more").hidden = evs.length <= shown;
   }
 
+  function clearAll() { Object.assign(st, { area: "", kind: "", venue: "", q: "", month: "" }); $("q").value = ""; update(); }
+
   function update() {
     chipRow($("areas"), data.areas, "area");
-    chipRow($("kinds"), ["ライブハウス", "ホール", "アリーナ・ドーム", "劇場"], "kind");
+    chipRow($("kinds"), KINDS, "kind");
     venueOptions();
     $("month").value = st.month;
-    shown = PAGE;
-    store.set("filters", st);
-    render();
+    shown = PAGE; save(); render();
   }
 
   function sources() {
-    const fmt = (s) => s ? s.replace("T", " ").slice(5, 16) : "—";
+    const fmt = (s) => s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)} ${s.slice(11, 16)}` : "—";
     $("srcTable").innerHTML = "<tr><th>取得元</th><th>種類</th><th>件数</th><th>最終取得</th></tr>" + data.sources.map((s) =>
       `<tr><td><span class="dot ${s.ok ? "ok" : "ng"}"></span>${esc(s.name)}</td><td>${esc(s.kind)}</td><td>${s.count}</td><td>${fmt(s.fetched_at)}${s.note ? "（" + esc(s.note) + "）" : ""}</td></tr>`).join("");
   }
@@ -254,13 +327,13 @@ details.src summary { cursor: pointer; }
       if (!r.ok) throw new Error(r.status);
       data = await r.json();
     } catch (err) {
-      $("updated").textContent = "データを読み込めませんでした。時間をおいて開き直してください。";
+      $("updated").textContent = "データを読み込めませんでした。少し待って開き直してください。";
       return;
     }
     data.venues.forEach((v) => { venues[v.id] = v; });
-    const g = data.generated_at; // 日本時間の ISO 文字列
+    const g = data.generated_at;
     const ng = data.sources.filter((s) => !s.ok).length;
-    $("updated").innerHTML = `更新 <b>${+g.slice(5, 7)}/${+g.slice(8, 10)} ${g.slice(11, 16)}</b>・${data.sources.length}か所から取得${ng ? `（${ng}か所は前回分）` : ""}`;
+    $("updated").innerHTML = `<b>${+g.slice(5, 7)}/${+g.slice(8, 10)} ${g.slice(11, 16)}</b> 更新${ng ? `（${ng}か所は前回分）` : ""}`;
     const months = [...new Set(data.events.map((e) => e.date.slice(0, 7)))];
     months.forEach((m) => { const o = document.createElement("option"); o.value = m; o.textContent = `${m.slice(0, 4)}年${+m.slice(5)}月`; $("month").appendChild(o); });
     if (st.month && !months.includes(st.month)) st.month = "";
@@ -269,11 +342,13 @@ details.src summary { cursor: pointer; }
     update();
   }
 
-  $("venue").addEventListener("change", (e) => { st.venue = e.target.value; shown = PAGE; store.set("filters", st); render(); });
-  $("month").addEventListener("change", (e) => { st.month = e.target.value; shown = PAGE; store.set("filters", st); render(); });
+  $("venue").addEventListener("change", (e) => { st.venue = e.target.value; shown = PAGE; save(); render(); });
+  $("month").addEventListener("change", (e) => { st.month = e.target.value; shown = PAGE; save(); render(); });
   let t;
-  $("q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; shown = PAGE; store.set("filters", st); render(); }, 150); });
+  $("q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; shown = PAGE; save(); render(); }, 150); });
   $("more").addEventListener("click", () => { shown += PAGE; render(); });
   load();
 })();
 </script>
+</body>
+</html>

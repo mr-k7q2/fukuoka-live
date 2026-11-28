@@ -75,6 +75,27 @@ def run_sources(only=None):
     return events, status
 
 
+GENRES = [
+    ("クラシック", re.compile(r"交響楽団|オーケストラ|フィルハーモニー|管弦楽|リサイタル|室内楽|吹奏楽|合唱|オペラ|箏|尺八|弦楽|カルテット|ピアノ.{0,6}(コンサート|演奏会)|定期演奏会", re.I)),
+    ("ジャズ", re.compile(r"ジャズ|jazz", re.I)),
+    ("アイドル", re.compile(r"アイドル|idol|HKT48|AKB48|SKE48|NMB48|STU48|坂46|ハロー!プロジェクト|Hello! Project", re.I)),
+    ("ミュージカル", re.compile(r"ミュージカル|musical", re.I)),
+    ("クリスマス", re.compile(r"クリスマス|christmas|x'?mas", re.I)),
+]
+
+
+def genres(e):
+    """公演名・出演者から分かる範囲のジャンル札。分からなければ付けない。"""
+    text = f"{e.get('title') or ''} {e.get('artist') or ''}"
+    out = [name for name, rx in GENRES if rx.search(text)]
+    acts = re.split(r"\s*/\s*|\s*／\s*", e.get("artist") or "")
+    if len([a for a in acts if a.strip()]) >= 3:
+        out.append("対バン")
+    if re.search(r"ツアー|tour", text, re.I) and "クラシック" not in out:
+        out.append("ツアー")
+    return out
+
+
 def keep(e, today):
     if e["date"] < today:
         return False
@@ -155,6 +176,8 @@ def main():
     today = datetime.now(JST).date().isoformat()
     events = [e for e in events if keep(e, today)]
     merged = merge(events)
+    for e in merged:
+        e["tags"] = genres(e)
 
     # 画面で使う会場一覧：リストの会場＋リスト外で出てきた会場
     venues = [dict(id=v["id"], name=v["name"], area=v["area"], kind=v["kind"], url=v["url"]) for v in VENUES]

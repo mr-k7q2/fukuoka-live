@@ -32,3 +32,12 @@ def test_match_venue():
 
 def test_key():
     assert key("SHE'S") == key("SHE’S")
+
+def test_genres():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scraper"))
+    from build import genres
+    assert "クラシック" in genres({"title": "九州交響楽団 第444回定期演奏会", "artist": None})
+    assert "アイドル" in genres({"title": "HKT48 15th Anniversary Live", "artist": None})
+    assert "対バン" in genres({"title": "Mix Box", "artist": "A / B / C"})
+    assert "ツアー" in genres({"title": "SHE'S 15th Anniversary Tour", "artist": "SHE'S"})
+    assert genres({"title": "LiSA", "artist": "LiSA"}) == []
