@@ -1,4 +1,4 @@
-"""全情報源を巡回して site/data/events.json を作る。
+"""全情報源を巡回して docs/data/events.json を作る。
 
 使い方: python3 scraper/build.py [--only zepp,bea]
 - 情報源ごとの結果は state/raw/<id>.json に残す。
@@ -20,7 +20,7 @@ from sources import SOURCES  # noqa: E402
 from venues import AREAS, VENUES  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-DATA = os.path.join(ROOT, "site", "data")
+DATA = os.path.join(ROOT, "docs", "data")
 RAW = os.path.join(ROOT, "state", "raw")
 JST = timezone(timedelta(hours=9))
 
@@ -180,7 +180,7 @@ def main():
     with open(os.path.join(DATA, "events.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     ok = sum(1 for s in status if s["ok"])
-    print(f"\n{len(merged)} 公演（{ok}/{len(status)} の情報源が成功） -> site/data/events.json")
+    print(f"\n{len(merged)} 公演（{ok}/{len(status)} の情報源が成功） -> docs/data/events.json")
 
 
 if __name__ == "__main__":

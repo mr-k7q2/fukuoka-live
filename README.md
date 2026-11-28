@@ -5,8 +5,8 @@
 ## 構成
 - `scraper/venues.py` 会場リスト（約50会場、地域・種類・表記ゆれ）
 - `scraper/sources.py` 情報源ごとの読み取り（会場公式10か所＋プロモーター2社）
-- `scraper/build.py` 全部を巡回 → 重複をまとめる → `site/data/events.json`
-- `site/index.html` 画面（`data/events.json` を読むだけの静的ページ）
+- `scraper/build.py` 全部を巡回 → 重複をまとめる → `docs/data/events.json`
+- `docs/index.html` 画面（`data/events.json` を読むだけの静的ページ）
 - `state/raw/` 情報源ごとの前回結果。失敗したときはこれを表示し続ける
 - `tests/` 読み取り部品のテスト（`python3 -m pytest -q tests`）
 
@@ -36,4 +36,10 @@ python3 scraper/build.py --only zepp,bea   # 一部だけ。ほかは前回分
 重複のまとめ方：同じ日・同じ会場で、アーティスト名が片方の公演名に含まれていれば同じ公演とみなす。会場公式の内容を優先し、プロモーターのリンクとプレイガイドのリンクを足す。
 
 ## 公開と自動更新
-（決まり次第ここに書く）
+- 公開：GitHub Pages（main ブランチの `/docs` フォルダから公開。Actions でのデータ集めはしない）。
+- 自動更新：Claude のクラウド定期実行が1日1回 `./update.sh` を動かし、データに変化があれば main に push する。
+  GitHub Actions ではデータ集めをしない（Actions は Pages の表示更新だけ）。
+- `update.sh` は テスト → 取得 → 件数チェック（50件未満なら送らない）→ commit → push。
+
+### GitHub が使えなくなったときの別の道
+`python3 scraper/build.py` を手元で動かし、`docs/` フォルダをそのまま別の静的ホスティング（Cloudflare Pages など）や claude.ai の Artifact に置けば同じ画面になる。
