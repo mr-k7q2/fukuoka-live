@@ -5,6 +5,14 @@
 <title>福岡ライブ情報</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="福岡県内のライブハウス・ホールの公演を、会場とプロモーターの公式サイトから集めて日付順に並べています。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffe500">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="福岡ライブ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap">
@@ -348,6 +356,9 @@ footer { padding: 28px 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-siz
   $("q").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; shown = PAGE; save(); render(); }, 150); });
   $("more").addEventListener("click", () => { shown += PAGE; render(); });
   load();
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => { /* なくても動く */ }); });
+  }
 })();
 </script>
 </body>
