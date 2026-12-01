@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="福岡県内のライブハウス・ホールの公演を、会場とプロモーターの公式サイトから集めて日付順に並べています。">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffe500">
+<meta name="theme-color" content="#0b1a5c">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
@@ -19,24 +19,24 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap">
 <style>
 /*
-  デザイン方針：音楽フェスのフライヤー。
-  - 1か所だけ大胆に：黄色の帯に、刷りズレ風（ピンクと水色のずれ）の極太ロゴ。
+  デザイン方針：音楽フェスのフライヤー。配色はアイコンに合わせる（クリームの下地・紺の線・青と朱色のアクセント）。
+  - 1か所だけ大胆に：紺の帯に、刷りズレ風（青と朱色のずれ）のクリーム色の極太ロゴ。
   - 日付は曜日ごとに色を変えたバッジ。土曜は青、日曜・祝日は赤で、塗りつぶして一目で分かる。
-  - 公演はステッカーのような白いカード（濃い紫の太枠＋ずらした影）。ジャンルは色チップ。
+  - 公演はステッカーのようなクリーム色のカード（紺の太枠＋ずらした影）。ジャンルは色チップ。
   - 一枚の明るい見た目に固定（ダークモードは作らない）。
 */
 :root {
   color-scheme: light;
-  --ink: #1b1340;        /* 文字・枠：濃い紫 */
-  --paper: #f4f0ff;      /* 下地：うすいライラック */
-  --card: #ffffff;
-  --yellow: #ffe500;
-  --pink: #ff2d87;
-  --cyan: #00b8f5;
-  --grape: #7a3cff;
-  --muted: #5d5683;
+  --ink: #0b1a5c;        /* 文字・枠：紺（アイコンの線） */
+  --paper: #fdf1d8;      /* 下地：クリーム（アイコンの下地） */
+  --card: #fffaf0;
+  --yellow: #ffd36b;
+  --pink: #ee5a3a;       /* アクセント：朱色 */
+  --cyan: #9cc4ff;
+  --grape: #1d4fc4;      /* アイコンの音符の青 */
+  --muted: #5b6286;
   /* 曜日の色 */
-  --mon: #ffb800; --tue: #ff7a1a; --wed: #10c79c; --thu: #86d000; --fri: #9b5cff; --sat: #1e74ff; --sun: #ff2d55;
+  --mon: #ffc23d; --tue: #ff8a3d; --wed: #22b98f; --thu: #93c93a; --fri: #7d6bff; --sat: #1d4fc4; --sun: #ee3b4a;
   --font: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
   --line: 2.5px solid var(--ink);
   --pop: 4px 4px 0 var(--ink);
@@ -48,11 +48,11 @@ a { color: inherit; }
 .wrap { max-width: 880px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 
 /* ---- ロゴの帯 ---- */
-.hero { background: var(--yellow); border-bottom: var(--line); padding-top: calc(env(safe-area-inset-top, 0px) + 18px); padding-bottom: 18px; }
+.hero { background: var(--ink); color: var(--paper); border-bottom: var(--line); padding-top: calc(env(safe-area-inset-top, 0px) + 18px); padding-bottom: 18px; }
 .hero .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 20px; }
-.logo { margin: 0; font-weight: 900; font-size: clamp(2.1rem, 8vw, 3.6rem); line-height: 1.02; letter-spacing: -.01em; text-shadow: 3px 3px 0 var(--pink), -2px -2px 0 var(--cyan); }
+.logo { margin: 0; font-weight: 900; font-size: clamp(2.1rem, 8vw, 3.6rem); line-height: 1.02; letter-spacing: -.01em; text-shadow: 3px 3px 0 var(--grape), -2px -2px 0 var(--pink); }
 .logo small { display: block; font-size: .36em; letter-spacing: .02em; text-shadow: none; font-weight: 900; margin-bottom: 4px; }
-.stamp { font-weight: 700; font-size: .82rem; background: var(--card); border: var(--line); border-radius: 999px; padding: 4px 12px; box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
+.stamp { color: var(--ink); font-weight: 700; font-size: .82rem; background: var(--card); border: var(--line); border-radius: 999px; padding: 4px 12px; box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
 .stamp b { color: var(--pink); font-weight: 900; }
 
 /* ---- 音楽／それ以外 のタブ ---- */
@@ -160,7 +160,7 @@ input::placeholder { color: var(--muted); font-weight: 400; }
 .src summary { font-weight: 900; cursor: pointer; }
 .srcs { overflow-x: auto; }
 .srcs table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
-.srcs td, .srcs th { text-align: left; padding: 4px 8px; border-bottom: 1px solid #ddd6f5; white-space: nowrap; }
+.srcs td, .srcs th { text-align: left; padding: 4px 8px; border-bottom: 1px solid #eadcbc; white-space: nowrap; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink); margin-right: 6px; }
 .dot.ok { background: var(--wed); } .dot.ng { background: var(--sun); }
 .note { line-height: 1.8; margin: 10px 0 0; }

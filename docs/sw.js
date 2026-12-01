@@ -1,5 +1,5 @@
 // 画面の部品は手元に保存して素早く開く。公演データは毎回取りに行き、つながらないときだけ前回分を出す。
-const CACHE = "fukuoka-live-v7";
+const CACHE = "fukuoka-live-v8";
 const THUMBS = "fukuoka-live-thumbs";  // サムネイルは名前が中身で決まるので、一度取ったら保存分を使う
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png?v=2"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
