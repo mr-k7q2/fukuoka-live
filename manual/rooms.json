@@ -1,26 +1,8 @@
 {
  "note": "ROOMS の公演。公式サイトに自動更新の環境からつながらないため、運用側が月1回ほど読み取って渡すデータをここに入れる。自動更新はこのファイルを書き換えない。",
  "source_url": "https://www.saito-kikaku.co.jp/rooms/",
- "updated": "2026-11-28T22:24:00+09:00",
+ "updated": "2026-12-01T00:00:00+09:00",
  "events": [
-  {
-   "date": "2026-11-28",
-   "artist": "安川クインテット / ETちえみBAND / U-Kittan / The Gloomy Chandlers / Banda Ivan",
-   "title": "博多BIG D",
-   "open": "18:00",
-   "start": "18:30",
-   "price": "前売¥3,000 当日¥3,500（別途ドリンク¥600）",
-   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-11-28/"
-  },
-  {
-   "date": "2026-11-29",
-   "artist": "冬にわかれて",
-   "title": "「forgotten」リリースツアー 福岡公演",
-   "open": "16:00",
-   "start": "16:30",
-   "price": "1部 開場16:00 開演16:30／2部 開場20:00 開演20:30　一般¥6,000 学生¥4,000（別途ドリンク¥600）",
-   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-11-29/"
-  },
   {
    "date": "2026-12-02",
    "artist": "スワヴェク・ヤスクウケ",
@@ -33,7 +15,7 @@
   {
    "date": "2026-12-04",
    "artist": "ジェーン・スー×伊藤亜和",
-   "title": "「あなたのほうは、どうですか？」",
+   "title": "ジェーン・スー×伊藤亜和 往復書簡単行本出版記念 朗読トークライブ「あなたのほうは、どうですか？」",
    "open": "19:00",
    "start": "19:30",
    "price": "書籍付き¥5,000 ライブのみ¥3,500、当日+¥500（別途ドリンク¥600）",
@@ -71,11 +53,12 @@
   {
    "date": "2026-12-12",
    "artist": "米倉利紀",
-   "title": "「sTYle72 cafe. 2026」",
+   "title": "sTYle72 inc. presents toshinori YONEKURA concert tour 2026「sTYle72 cafe. 2026」",
    "open": "15:30",
    "start": "16:00",
    "price": "全席指定 前売¥8,800（別途ドリンク¥600）",
-   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-12/"
+   "url": "https://www.saito-kikaku.co.jp/rooms/event/2026-12-12/",
+   "status": "SOLD OUT"
   },
   {
    "date": "2026-12-13",
@@ -141,7 +124,7 @@
   {
    "date": "2027-01-17",
    "artist": "浅岡雄也",
-   "title": "浅岡雄也ライブツアー2027「あの日、まだ夢を追っている～アコースティックな旅～」",
+   "title": "浅岡雄也 約10年ぶり福岡ワンマン2027",
    "open": "16:30",
    "start": "17:00",
    "price": "椅子席¥6,000 立見¥5,000",
@@ -150,7 +133,7 @@
   {
    "date": "2027-01-29",
    "artist": "城谷歩",
-   "title": "「怪談ツアー2027」",
+   "title": "ヨルゴ、再び。 〜怪談と江戸川乱歩の夜〜",
    "open": "18:30",
    "start": "19:00",
    "price": "前売¥4,500（別途ドリンク¥600）",
@@ -160,7 +143,7 @@
   {
    "date": "2027-01-31",
    "artist": "ギャランティーク和恵",
-   "title": "「ギャランティーク和恵 SHOW 2027」",
+   "title": "NEW YEARS LIVE TOUR 2027 <福岡>",
    "open": "16:00",
    "start": "17:00",
    "price": "全席指定 前売¥5,400（別途ドリンク¥600）",
@@ -178,16 +161,16 @@
   {
    "date": "2027-02-14",
    "artist": "GOOD BYE APRIL",
-   "title": "GOOD BYE APRIL ONEMAN TOUR 2027「あしたへ」",
-   "open": "16:30",
-   "start": "17:00",
-   "price": "前売¥6,500（別途ドリンク¥600）",
+   "title": "GOOD BYE APRIL 2man tour 2026-2027 \"Besties\"",
+   "open": "17:00",
+   "start": "17:30",
+   "price": "全自由（ドリンク代別¥600・整理番号付）2部制通しチケット¥8,800／1部のみ¥5,000／2部のみ¥5,000",
    "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-2-14/"
   },
   {
    "date": "2027-02-19",
    "artist": "RAG FAIR",
-   "title": "RAG FAIR LIVE TOUR 2026-2027 「The Story of \"Hmm…\"」",
+   "title": "That's RAG FAIR!! ~25th Anniversary Tour~",
    "open": "18:30",
    "start": "19:00",
    "price": "前売¥7,500 高校生以下¥4,900 立見¥5,625（別途ドリンク¥600）",
@@ -196,7 +179,7 @@
   {
    "date": "2027-02-20",
    "artist": "RAG FAIR",
-   "title": "RAG FAIR LIVE TOUR 2026-2027 「The Story of \"Hmm…\"」",
+   "title": "That's RAG FAIR!! ~25th Anniversary Tour~",
    "open": "14:30",
    "start": "15:00",
    "price": "前売¥7,500 高校生以下¥4,900 立見¥5,625（別途ドリンク¥600）",
@@ -205,7 +188,7 @@
   {
    "date": "2027-03-27",
    "artist": "森智大トリオ",
-   "title": "「森智大トリオ」",
+   "title": "Tomohiro Mori Trio Japan Tour",
    "open": "15:00",
    "start": "15:30",
    "price": "1部 開場15:00 開演15:30／2部 開場18:30 開演19:00　前売¥6,500（1ドリンク込み）",
@@ -214,11 +197,12 @@
   {
    "date": "2027-03-28",
    "artist": "石若 駿トリオ＋1",
-   "title": "「The Shun Ishiwaka Trio+1」",
+   "title": "石若 駿トリオ＋1 ツアー2027 「Mabui」featuring 高橋佑成&Marty Holoubek Guest 馬場智章 Presented by「Jazz at 大名」Vol.7",
    "open": "15:00",
    "start": "15:30",
    "price": "昼 開場15:00 開演15:30／夜 開場18:30 開演19:00　一般¥7,000 U25¥5,000（別途ドリンク¥600）",
    "url": "https://www.saito-kikaku.co.jp/rooms/event/2027-3-28/"
   }
- ]
+ ],
+ "checked_note": "2026-12-01 公式サイト確認分（運用側より 2026-12-04 受領）"
 }
